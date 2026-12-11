@@ -8,6 +8,7 @@ use App\Enums\BookingDepositType;
 use App\Enums\BookingScope;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PermissionName;
 use App\Enums\SaleProductType;
 use App\Models\EggBooking;
 use App\Models\EggBookingDeposit;
@@ -15,7 +16,10 @@ use App\Models\EggBookingFulfillment;
 use App\Models\EggGrade;
 use App\Models\Sale;
 use App\Models\User;
+use App\Notifications\CustomerBookingNotification;
+use App\Notifications\SystemEventNotification;
 use App\Services\EggBookingForecastService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +29,7 @@ class FulfillEggBookingAction
         private CreateSaleAction $createSale,
         private RecordSalePaymentAction $recordPayment,
         private EggBookingForecastService $forecastService,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -34,7 +39,8 @@ class FulfillEggBookingAction
      */
     public function execute(EggBooking $booking, array $data, User $actor): Sale
     {
-        return DB::transaction(function () use ($booking, $data, $actor): Sale {
+        /** @var Sale $sale */
+        $sale = DB::transaction(function () use ($booking, $data, $actor): Sale {
             /** @var EggBooking $lockedBooking */
             $lockedBooking = EggBooking::query()
                 ->whereKey($booking->id)
@@ -147,7 +153,39 @@ class FulfillEggBookingAction
 
             $this->forecastService->recalculateQueue();
 
-            return $sale->fresh(['items', 'payments', 'customer']) ?? $sale;
+            return $sale->fresh(['items', 'payments', 'customer', 'farm']) ?? $sale;
         });
+
+        $updatedBooking = $booking->fresh();
+        $remaining = $updatedBooking !== null ? $updatedBooking->crates_remaining : 0;
+        $cratesPicked = (int) $data['crates_to_fulfill'];
+
+        $this->notifier->notifyFarmUsers(
+            farmId: $sale->farm_id,
+            permission: PermissionName::BookingsView->value,
+            notification: new SystemEventNotification(
+                category: 'Booking Pickup',
+                title: "Booking {$booking->booking_reference} pickup recorded",
+                message: "{$sale->customer->name} collected {$cratesPicked} crate(s) on invoice {$sale->invoice_number}. {$remaining} crate(s) left.",
+                actionUrl: "/sales/{$sale->id}",
+                actionLabel: 'View Invoice',
+                farmName: $sale->farm->name,
+                severity: 'info',
+            ),
+            excludeUserId: $actor->id,
+        );
+
+        $this->notifier->notifyCustomerEmail(
+            $sale->customer->email,
+            new CustomerBookingNotification(
+                subjectLine: "Egg Pickup Receipt ({$sale->invoice_number})",
+                customerName: $sale->customer->name,
+                headline: "Pickup recorded for booking {$booking->booking_reference}.",
+                bodyLine: "Crates collected: {$cratesPicked}. Invoice: {$sale->invoice_number}. Total: ₦".number_format((float) $sale->total_amount, 2).'. Balance owed: ₦'.number_format((float) $sale->balance_due, 2).'.',
+                extraLine: $remaining > 0 ? "Remaining crates on your booking: {$remaining}." : 'Your booking is now complete.',
+            ),
+        );
+
+        return $sale;
     }
 }

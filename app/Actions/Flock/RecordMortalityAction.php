@@ -3,10 +3,14 @@
 namespace App\Actions\Flock;
 
 use App\Enums\AllocationStatus;
+use App\Enums\MortalityType;
+use App\Enums\PermissionName;
 use App\Models\FlockAllocation;
 use App\Models\MortalityRecord;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
 use App\Services\FlockPopulationService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +18,7 @@ class RecordMortalityAction
 {
     public function __construct(
         private FlockPopulationService $populationService,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -23,7 +28,10 @@ class RecordMortalityAction
      */
     public function execute(array $data, User $actor): MortalityRecord
     {
-        return DB::transaction(function () use ($data, $actor): MortalityRecord {
+        $startingPop = 0;
+
+        /** @var MortalityRecord $record */
+        $record = DB::transaction(function () use ($data, $actor, &$startingPop): MortalityRecord {
             /** @var FlockAllocation $allocation */
             $allocation = FlockAllocation::query()
                 ->with('batch')
@@ -37,6 +45,7 @@ class RecordMortalityAction
                 ]);
             }
 
+            $startingPop = max(1, $allocation->current_population);
             $quantity = (int) $data['quantity'];
             if ($quantity <= 0 || $quantity > $allocation->current_population) {
                 throw ValidationException::withMessages([
@@ -70,7 +79,32 @@ class RecordMortalityAction
                 $allocation->pen_id !== null ? [$allocation->pen_id] : [],
             );
 
-            return $record;
+            return $record->loadMissing(['farm:id,name', 'batch:id,batch_code']);
         });
+
+        if (
+            $record->type === MortalityType::Mortality
+            && ($record->quantity >= 10 || ($record->quantity / max(1, $startingPop)) >= 0.01)
+        ) {
+            $pct = round(($record->quantity / max(1, $startingPop)) * 100, 2);
+            $reasonText = $record->reason ? " Reason: {$record->reason}" : '';
+
+            $this->notifier->notifyFarmUsers(
+                farmId: $record->farm_id,
+                permission: PermissionName::AlertsView->value,
+                notification: new SystemEventNotification(
+                    category: 'High Bird Mortality',
+                    title: "High deaths logged in {$record->batch->batch_code} ({$record->quantity} birds)",
+                    message: "{$actor->name} logged {$record->quantity} bird deaths ({$pct}%) at {$record->farm->name}.{$reasonText}",
+                    actionUrl: '/mortality',
+                    actionLabel: 'Inspect Mortality Log',
+                    farmName: $record->farm->name,
+                    severity: 'critical',
+                ),
+                excludeUserId: $actor->id,
+            );
+        }
+
+        return $record;
     }
 }

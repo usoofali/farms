@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ApprovalStatus;
+use App\Enums\PermissionName;
+use App\Notifications\SystemEventNotification;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +52,37 @@ class ApprovalRequest extends Model
             'status' => ApprovalStatus::class,
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Notify approvers when a new approval request is created.
+     */
+    protected static function booted(): void
+    {
+        static::created(static function (ApprovalRequest $approval): void {
+            if ($approval->status !== ApprovalStatus::Pending) {
+                return;
+            }
+
+            $approval->loadMissing(['farm:id,name', 'requester:id,name']);
+            $requesterName = $approval->requester->name ?? 'A staff member';
+            $farmName = $approval->farm->name ?? null;
+
+            app(FarmNotificationService::class)->notifyFarmUsers(
+                farmId: $approval->farm_id,
+                permission: PermissionName::ApprovalsReview->value,
+                notification: new SystemEventNotification(
+                    category: 'Approval Request',
+                    title: "Approval needed: {$approval->action_type}",
+                    message: "{$requesterName} asked for approval ({$approval->action_type}): {$approval->reason}",
+                    actionUrl: '/admin/approvals',
+                    actionLabel: 'Review Request',
+                    farmName: $farmName,
+                    severity: 'warning',
+                ),
+                excludeUserId: $approval->requested_by,
+            );
+        });
     }
 
     /**

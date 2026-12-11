@@ -4,10 +4,13 @@ namespace App\Actions\Flock;
 
 use App\Enums\AllocationStatus;
 use App\Enums\BatchStage;
+use App\Enums\PermissionName;
 use App\Models\FlockAllocation;
 use App\Models\FlockDisposal;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
 use App\Services\FlockPopulationService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,6 +18,7 @@ class DisposeFlockAction
 {
     public function __construct(
         private FlockPopulationService $populationService,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -24,7 +28,8 @@ class DisposeFlockAction
      */
     public function execute(array $data, User $actor): FlockDisposal
     {
-        return DB::transaction(function () use ($data, $actor): FlockDisposal {
+        /** @var FlockDisposal $disposal */
+        $disposal = DB::transaction(function () use ($data, $actor): FlockDisposal {
             /** @var FlockAllocation $allocation */
             $allocation = FlockAllocation::query()
                 ->with('batch')
@@ -83,7 +88,24 @@ class DisposeFlockAction
                 $batch->update(['stage' => BatchStage::Disposed]);
             }
 
-            return $disposal;
+            return $disposal->loadMissing(['farm:id,name', 'batch:id,batch_code']);
         });
+
+        $this->notifier->notifyFarmUsers(
+            farmId: $disposal->farm_id,
+            permission: PermissionName::AlertsView->value,
+            notification: new SystemEventNotification(
+                category: 'Flock Disposal',
+                title: "{$disposal->quantity} birds removed from {$disposal->batch->batch_code}",
+                message: "{$actor->name} recorded {$disposal->method->label()} of {$disposal->quantity} birds from batch {$disposal->batch->batch_code}. Reason: {$disposal->reason}",
+                actionUrl: "/batches/{$disposal->poultry_batch_id}",
+                actionLabel: 'View Batch',
+                farmName: $disposal->farm->name,
+                severity: 'info',
+            ),
+            excludeUserId: $actor->id,
+        );
+
+        return $disposal;
     }
 }

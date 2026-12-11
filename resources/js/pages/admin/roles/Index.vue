@@ -81,7 +81,7 @@ function requestDelete(role: RoleRow): void {
         variant: 'danger',
         onConfirm: async () => {
             await new Promise<void>((resolve) => {
-                router.delete(adminRoutes.roles.destroy.url(String(role.id)), {
+                router.delete(adminRoutes.roles.destroy.url(Number(role.id)), {
                     preserveScroll: true,
                     onFinish: () => resolve(),
                 });
@@ -171,7 +171,7 @@ function requestDelete(role: RoleRow): void {
                         size="icon-sm"
                         title="Edit role permissions"
                     >
-                        <Link :href="adminRoutes.roles.edit(String(row.id))">
+                        <Link :href="adminRoutes.roles.edit(Number(row.id))">
                             <Pencil class="size-4" />
                         </Link>
                     </Button>

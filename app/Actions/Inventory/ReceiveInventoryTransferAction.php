@@ -4,10 +4,13 @@ namespace App\Actions\Inventory;
 
 use App\Enums\InventoryTransactionType;
 use App\Enums\InventoryTransferStatus;
+use App\Enums\PermissionName;
 use App\Models\InventoryItem;
 use App\Models\InventoryTransfer;
 use App\Models\InventoryTransferItem;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,6 +18,7 @@ class ReceiveInventoryTransferAction
 {
     public function __construct(
         private RecordInventoryTransactionAction $recordTransaction,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -24,7 +28,8 @@ class ReceiveInventoryTransferAction
      */
     public function execute(InventoryTransfer $transfer, array $data, User $actor): InventoryTransfer
     {
-        return DB::transaction(function () use ($transfer, $data, $actor): InventoryTransfer {
+        /** @var InventoryTransfer $completed */
+        $completed = DB::transaction(function () use ($transfer, $data, $actor): InventoryTransfer {
             /** @var InventoryTransfer $lockedTransfer */
             $lockedTransfer = InventoryTransfer::query()
                 ->with('items.sourceItem')
@@ -125,5 +130,26 @@ class ReceiveInventoryTransferAction
 
             return $lockedTransfer->fresh(['items.sourceItem', 'items.destinationItem', 'fromFarm', 'toFarm']) ?? $lockedTransfer;
         });
+
+        if ($completed->status === InventoryTransferStatus::PartiallyReceived) {
+            $note = $completed->discrepancy_notes ? " Notes: {$completed->discrepancy_notes}" : '';
+
+            $this->notifier->notifyFarmUsers(
+                farmId: $completed->from_farm_id,
+                permission: PermissionName::InventoryTransfer->value,
+                notification: new SystemEventNotification(
+                    category: 'Stock Transfer Shortage',
+                    title: "Shortage reported on transfer {$completed->transfer_reference}",
+                    message: "{$completed->toFarm->name} received fewer items than dispatched by {$completed->fromFarm->name}.{$note}",
+                    actionUrl: '/inventory/transfers',
+                    actionLabel: 'Inspect Transfer',
+                    farmName: $completed->fromFarm->name,
+                    severity: 'warning',
+                ),
+                excludeUserId: $actor->id,
+            );
+        }
+
+        return $completed;
     }
 }

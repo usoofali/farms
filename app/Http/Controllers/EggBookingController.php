@@ -8,7 +8,9 @@ use App\Actions\Eggs\ReorderEggBookingQueueAction;
 use App\Enums\BookingDepositType;
 use App\Enums\BookingScope;
 use App\Enums\BookingStatus;
+use App\Enums\FarmStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PermissionName;
 use App\Http\Requests\EggBookingFulfillRequest;
 use App\Http\Requests\EggBookingReorderRequest;
 use App\Http\Requests\EggBookingStoreRequest;
@@ -18,7 +20,10 @@ use App\Models\EggBookingDeposit;
 use App\Models\EggGrade;
 use App\Models\Farm;
 use App\Models\User;
+use App\Notifications\CustomerBookingNotification;
+use App\Notifications\SystemEventNotification;
 use App\Services\EggBookingForecastService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -120,7 +125,7 @@ class EggBookingController extends Controller
             ],
             'farms' => Farm::query()
                 ->whereIn('id', $accessibleFarmIds)
-                ->where('is_active', true)
+                ->where('status', FarmStatus::Active->value)
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
             'customers' => Customer::query()
@@ -228,8 +233,12 @@ class EggBookingController extends Controller
         return redirect()->back()->with('success', 'Booking queue order updated and ready dates recalculated.');
     }
 
-    public function cancel(Request $request, EggBooking $eggBooking, EggBookingForecastService $forecastService): RedirectResponse
-    {
+    public function cancel(
+        Request $request,
+        EggBooking $eggBooking,
+        EggBookingForecastService $forecastService,
+        FarmNotificationService $notifier,
+    ): RedirectResponse {
         $validated = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
@@ -237,12 +246,12 @@ class EggBookingController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        DB::transaction(function () use ($eggBooking, $validated, $user, $forecastService): void {
+        $cancelled = DB::transaction(function () use ($eggBooking, $validated, $user, $forecastService): bool {
             /** @var EggBooking $locked */
             $locked = EggBooking::query()->whereKey($eggBooking->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($locked->status, [BookingStatus::Queued, BookingStatus::PartiallyFulfilled], true)) {
-                return;
+                return false;
             }
 
             $refundCredit = $locked->availableDepositCredit();
@@ -268,7 +277,41 @@ class EggBookingController extends Controller
             ]);
 
             $forecastService->recalculateQueue();
+
+            return true;
         });
+
+        if ($cancelled) {
+            $eggBooking->loadMissing(['customer:id,name,email', 'farm:id,name']);
+            $farmLabel = $eggBooking->farm->name ?? 'All Farms (Pooled)';
+            $reasonText = ! empty($validated['reason']) ? " Reason: {$validated['reason']}" : '';
+
+            $notifier->notifyFarmUsers(
+                farmId: $eggBooking->farm_id,
+                permission: PermissionName::BookingsView->value,
+                notification: new SystemEventNotification(
+                    category: 'Booking Cancelled',
+                    title: "Booking {$eggBooking->booking_reference} cancelled",
+                    message: "{$user->name} cancelled {$eggBooking->customer->name}'s egg booking.{$reasonText}",
+                    actionUrl: '/bookings',
+                    actionLabel: 'View Bookings',
+                    farmName: $farmLabel,
+                    severity: 'warning',
+                ),
+                excludeUserId: $user->id,
+            );
+
+            $notifier->notifyCustomerEmail(
+                $eggBooking->customer->email,
+                new CustomerBookingNotification(
+                    subjectLine: "Egg Booking Cancelled ({$eggBooking->booking_reference})",
+                    customerName: $eggBooking->customer->name,
+                    headline: "Your egg booking {$eggBooking->booking_reference} has been cancelled.",
+                    bodyLine: "If you paid any unused deposit, please contact {$farmLabel} for your refund or next order.",
+                    extraLine: ! empty($validated['reason']) ? "Note: {$validated['reason']}" : null,
+                ),
+            );
+        }
 
         return redirect()->back()->with('success', "Booking {$eggBooking->booking_reference} cancelled.");
     }

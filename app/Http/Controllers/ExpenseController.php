@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FarmStatus;
 use App\Enums\PaymentMethod;
 use App\Http\Requests\ExpenseStoreRequest;
 use App\Models\Expense;
@@ -86,7 +87,7 @@ class ExpenseController extends Controller
             ],
             'farms' => Farm::query()
                 ->whereIn('id', $accessibleFarmIds)
-                ->where('is_active', true)
+                ->where('status', FarmStatus::Active->value)
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
             'categories' => ExpenseCategory::query()
@@ -94,10 +95,10 @@ class ExpenseController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'batches' => PoultryBatch::query()
-                ->whereIn('current_farm_id', $accessibleFarmIds)
-                ->whereIn('status', ['active', 'depleting'])
+                ->accessibleTo($user)
+                ->where('current_population', '>', 0)
                 ->orderBy('batch_code')
-                ->get(['id', 'batch_code', 'current_farm_id']),
+                ->get(['id', 'batch_code', 'origin_farm_id']),
             'paymentMethods' => array_map(
                 static fn (PaymentMethod $case): array => [
                     'value' => $case->value,

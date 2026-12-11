@@ -2,6 +2,7 @@
 
 use App\Enums\PermissionName;
 use App\Http\Controllers\ActiveFarmController;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\ApprovalRequestController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerController;
@@ -11,13 +12,16 @@ use App\Http\Controllers\EggBookingController;
 use App\Http\Controllers\EggProductionController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FarmController;
+use App\Http\Controllers\FinancialAccountController;
 use App\Http\Controllers\HealthRecordController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InventoryTransferController;
 use App\Http\Controllers\MortalityController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PenController;
 use App\Http\Controllers\PoultryBatchController;
 use App\Http\Controllers\ProcurementController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleManagementController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SupplierController;
@@ -31,6 +35,11 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::post('active-farm', ActiveFarmController::class)->name('active-farm.switch');
+
+    // In-App Notifications Inbox
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     // Farms
     Route::get('farms', [FarmController::class, 'index'])
@@ -253,6 +262,51 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])
         ->middleware('permission:'.PermissionName::ExpensesDelete->value)
         ->name('expenses.destroy');
+
+    // Cash & Bank Accounts
+    Route::get('finance/accounts', [FinancialAccountController::class, 'index'])
+        ->middleware('permission:'.PermissionName::ExpensesView->value)
+        ->name('finance.accounts.index');
+    Route::post('finance/accounts', [FinancialAccountController::class, 'storeAccount'])
+        ->middleware('permission:'.PermissionName::ExpensesCreate->value)
+        ->name('finance.accounts.store');
+    Route::post('finance/accounts/transactions', [FinancialAccountController::class, 'recordTransaction'])
+        ->middleware('permission:'.PermissionName::ExpensesCreate->value)
+        ->name('finance.accounts.transactions.store');
+    Route::post('finance/accounts/transfers', [FinancialAccountController::class, 'transfer'])
+        ->middleware('permission:'.PermissionName::ExpensesCreate->value)
+        ->name('finance.accounts.transfers.store');
+
+    // Operational Alerts & 4-Day Weather Advisories
+    Route::get('alerts', [AlertController::class, 'index'])
+        ->middleware('permission:'.PermissionName::AlertsView->value)
+        ->name('alerts.index');
+    Route::post('alerts/evaluate', [AlertController::class, 'evaluateNow'])
+        ->middleware('permission:'.PermissionName::AlertsManage->value)
+        ->name('alerts.evaluate');
+    Route::post('alerts/weather/refresh', [AlertController::class, 'refreshWeather'])
+        ->middleware('permission:'.PermissionName::AlertsManage->value)
+        ->name('alerts.weather.refresh');
+    Route::post('alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])
+        ->middleware('permission:'.PermissionName::AlertsView->value)
+        ->name('alerts.acknowledge');
+    Route::post('alerts/{alert}/resolve', [AlertController::class, 'resolve'])
+        ->middleware('permission:'.PermissionName::AlertsManage->value)
+        ->name('alerts.resolve');
+    Route::put('alerts/rules/{alertRule}', [AlertController::class, 'updateRule'])
+        ->middleware('permission:'.PermissionName::AlertsManage->value)
+        ->name('alerts.rules.update');
+
+    // Management Reports & Exports
+    Route::get('reports', [ReportController::class, 'index'])
+        ->middleware('permission:'.PermissionName::ReportsView->value)
+        ->name('reports.index');
+    Route::get('reports/export/csv', [ReportController::class, 'exportCsv'])
+        ->middleware('permission:'.PermissionName::ReportsExport->value)
+        ->name('reports.export.csv');
+    Route::get('reports/export/pdf', [ReportController::class, 'exportPdf'])
+        ->middleware('permission:'.PermissionName::ReportsExport->value)
+        ->name('reports.export.pdf');
 
     // Administration: Users, Roles, Approvals, Audit Logs & Settings
     Route::prefix('admin')->name('admin.')->group(function (): void {

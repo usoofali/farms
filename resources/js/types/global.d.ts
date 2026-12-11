@@ -2,6 +2,18 @@ import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 import type { FlashMessages } from '@/types/ui';
 
+export type NotificationPreview = {
+    id: string;
+    category: string;
+    severity: string;
+    title: string;
+    message: string;
+    farm_name: string | null;
+    action_url: string;
+    is_read: boolean;
+    created_at_human: string;
+};
+
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
     interface ImportMetaEnv {
@@ -21,6 +33,10 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             activeFarmId: number | null;
+            notifications?: {
+                unread_count: number;
+                recent: NotificationPreview[];
+            };
             currency: {
                 code: string;
                 symbol: string;

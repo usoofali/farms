@@ -16,7 +16,9 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
 use App\Services\EggBookingForecastService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +26,7 @@ class CreateSaleAction
 {
     public function __construct(
         private EggBookingForecastService $forecastService,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -33,7 +36,8 @@ class CreateSaleAction
      */
     public function execute(array $data, User $actor): Sale
     {
-        return DB::transaction(function () use ($data, $actor): Sale {
+        /** @var Sale $sale */
+        $sale = DB::transaction(function () use ($data, $actor): Sale {
             /** @var Farm $farm */
             $farm = Farm::query()->findOrFail((int) $data['farm_id']);
             /** @var Customer $customer */
@@ -212,6 +216,27 @@ class CreateSaleAction
 
             return $sale->fresh(['items', 'payments', 'customer', 'farm']) ?? $sale;
         });
+
+        if ($sale->reservation_override) {
+            $reason = $sale->reservation_override_reason ?? 'No reason provided';
+
+            $this->notifier->notifyFarmUsers(
+                farmId: $sale->farm_id,
+                permission: PermissionName::BookingsOverrideReservation->value,
+                notification: new SystemEventNotification(
+                    category: 'Reserved Egg Override',
+                    title: "Reserved booking eggs sold on {$sale->invoice_number}",
+                    message: "{$actor->name} sold eggs reserved for waiting customers to {$sale->customer->name}. Reason: {$reason}",
+                    actionUrl: "/sales/{$sale->id}",
+                    actionLabel: 'Inspect Sale',
+                    farmName: $sale->farm->name,
+                    severity: 'warning',
+                ),
+                excludeUserId: $actor->id,
+            );
+        }
+
+        return $sale;
     }
 
     protected function assertReservationOverride(

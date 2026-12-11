@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Weather\OpenMeteoWeatherProvider;
+use App\Services\Weather\WeatherProviderInterface;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Date;
@@ -19,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(WeatherProviderInterface::class, OpenMeteoWeatherProvider::class);
     }
 
     /**

@@ -3,10 +3,13 @@
 namespace App\Actions\Eggs;
 
 use App\Enums\BookingStatus;
+use App\Enums\PermissionName;
 use App\Models\EggBooking;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
 use App\Services\AuditLogger;
 use App\Services\EggBookingForecastService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 
 class ReorderEggBookingQueueAction
@@ -14,6 +17,7 @@ class ReorderEggBookingQueueAction
     public function __construct(
         private EggBookingForecastService $forecastService,
         private AuditLogger $auditLogger,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -56,5 +60,21 @@ class ReorderEggBookingQueueAction
 
             $this->forecastService->recalculateQueue();
         });
+
+        $why = ! empty($reason) ? " Reason: {$reason}" : '';
+        $this->notifier->notifyFarmUsers(
+            farmId: null,
+            permission: PermissionName::BookingsView->value,
+            notification: new SystemEventNotification(
+                category: 'Booking Queue Changed',
+                title: 'Egg booking queue order updated',
+                message: "{$actor->name} changed the customer egg pickup queue order.{$why}",
+                actionUrl: '/bookings',
+                actionLabel: 'View Queue',
+                farmName: 'All Farms',
+                severity: 'info',
+            ),
+            excludeUserId: $actor->id,
+        );
     }
 }

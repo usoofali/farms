@@ -2,6 +2,9 @@
 import { Link } from '@inertiajs/vue3';
 import {
     ArrowRightLeft,
+    BarChart3,
+    Bell,
+    BellRing,
     Bird,
     Building2,
     CalendarClock,
@@ -11,6 +14,7 @@ import {
     Egg,
     HeartPulse,
     History,
+    Landmark,
     LayoutGrid,
     Package,
     Receipt,
@@ -40,6 +44,7 @@ import {
 import { usePermission } from '@/composables/usePermission';
 import { dashboard } from '@/routes';
 import adminRoutes from '@/routes/admin';
+import alertsRoutes from '@/routes/alerts';
 import batchesRoutes from '@/routes/batches';
 import bookingsRoutes from '@/routes/bookings';
 import customersRoutes from '@/routes/customers';
@@ -47,24 +52,52 @@ import dailyLogRoutes from '@/routes/daily-log';
 import eggsRoutes from '@/routes/eggs';
 import expensesRoutes from '@/routes/expenses';
 import farmsRoutes from '@/routes/farms';
+import financeRoutes from '@/routes/finance';
 import healthRoutes from '@/routes/health';
 import inventoryRoutes from '@/routes/inventory';
 import mortalityRoutes from '@/routes/mortality';
+import notificationsRoutes from '@/routes/notifications';
 import pensRoutes from '@/routes/pens';
 import procurementsRoutes from '@/routes/procurements';
+import reportsRoutes from '@/routes/reports';
 import salesRoutes from '@/routes/sales';
 import suppliersRoutes from '@/routes/suppliers';
 import type { NavItem } from '@/types';
 
 const { can } = usePermission();
 
-const overviewItems = computed<NavItem[]>(() => [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-]);
+const overviewItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+        {
+            title: 'Dashboard',
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
+        {
+            title: 'Notifications',
+            href: notificationsRoutes.index(),
+            icon: Bell,
+        },
+    ];
+
+    if (can('alerts.view')) {
+        items.push({
+            title: 'Alerts & Weather',
+            href: alertsRoutes.index(),
+            icon: BellRing,
+        });
+    }
+
+    if (can('reports.view')) {
+        items.push({
+            title: 'Reports',
+            href: reportsRoutes.index(),
+            icon: BarChart3,
+        });
+    }
+
+    return items;
+});
 
 const dailyWorkItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [];
@@ -165,6 +198,11 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Expenses',
             href: expensesRoutes.index(),
             icon: Wallet,
+        });
+        items.push({
+            title: 'Cash & Bank',
+            href: financeRoutes.accounts.index(),
+            icon: Landmark,
         });
     }
 

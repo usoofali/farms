@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Farm;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -59,6 +61,34 @@ class HandleInertiaRequests extends Middleware
                 'hasAllFarmsAccess' => $user !== null ? $user->hasAllFarmsAccess() : false,
             ],
             'activeFarmId' => $activeFarmId !== null ? (int) $activeFarmId : null,
+            'notifications' => $user instanceof User ? [
+                'unread_count' => $user->unreadNotifications()->count(),
+                'recent' => $user->notifications()
+                    ->latest()
+                    ->limit(6)
+                    ->get()
+                    ->map(static function (DatabaseNotification $item): array {
+                        /** @var array<string, mixed> $data */
+                        $data = $item->data;
+
+                        return [
+                            'id' => $item->id,
+                            'category' => (string) ($data['category'] ?? 'System Update'),
+                            'severity' => (string) ($data['severity'] ?? 'info'),
+                            'title' => (string) ($data['title'] ?? 'Notification'),
+                            'message' => (string) ($data['message'] ?? ''),
+                            'farm_name' => isset($data['farm_name']) ? (string) $data['farm_name'] : null,
+                            'action_url' => (string) ($data['action_url'] ?? '/dashboard'),
+                            'is_read' => $item->read_at !== null,
+                            'created_at_human' => $item->created_at?->diffForHumans() ?? 'Just now',
+                        ];
+                    })
+                    ->values()
+                    ->all(),
+            ] : [
+                'unread_count' => 0,
+                'recent' => [],
+            ],
             'flash' => [
                 'success' => $request->hasSession() ? $request->session()->get('success') : null,
                 'error' => $request->hasSession() ? $request->session()->get('error') : null,

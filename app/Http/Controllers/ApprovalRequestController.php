@@ -6,7 +6,9 @@ use App\Enums\ApprovalStatus;
 use App\Http\Requests\ApprovalReviewRequest;
 use App\Models\ApprovalRequest;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
 use App\Services\AuditLogger;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,14 +61,22 @@ class ApprovalRequestController extends Controller
         ]);
     }
 
-    public function approve(ApprovalReviewRequest $request, ApprovalRequest $approvalRequest, AuditLogger $auditLogger): RedirectResponse
-    {
-        return $this->reviewRequest($request, $approvalRequest, ApprovalStatus::Approved, $auditLogger);
+    public function approve(
+        ApprovalReviewRequest $request,
+        ApprovalRequest $approvalRequest,
+        AuditLogger $auditLogger,
+        FarmNotificationService $notifier,
+    ): RedirectResponse {
+        return $this->reviewRequest($request, $approvalRequest, ApprovalStatus::Approved, $auditLogger, $notifier);
     }
 
-    public function reject(ApprovalReviewRequest $request, ApprovalRequest $approvalRequest, AuditLogger $auditLogger): RedirectResponse
-    {
-        return $this->reviewRequest($request, $approvalRequest, ApprovalStatus::Rejected, $auditLogger);
+    public function reject(
+        ApprovalReviewRequest $request,
+        ApprovalRequest $approvalRequest,
+        AuditLogger $auditLogger,
+        FarmNotificationService $notifier,
+    ): RedirectResponse {
+        return $this->reviewRequest($request, $approvalRequest, ApprovalStatus::Rejected, $auditLogger, $notifier);
     }
 
     /**
@@ -77,6 +87,7 @@ class ApprovalRequestController extends Controller
         ApprovalRequest $approvalRequest,
         ApprovalStatus $decision,
         AuditLogger $auditLogger,
+        FarmNotificationService $notifier,
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
@@ -121,6 +132,26 @@ class ApprovalRequestController extends Controller
                     : 'Approval request rejected.',
             ];
         });
+
+        if ($outcome['ok']) {
+            $approvalRequest->loadMissing(['farm:id,name', 'requester']);
+            $decisionWord = $decision === ApprovalStatus::Approved ? 'Approved' : 'Rejected';
+            $notes = $request->validated('review_notes');
+            $noteText = ! empty($notes) ? " Notes: {$notes}" : '';
+
+            $notifier->notifyUser(
+                $approvalRequest->requester,
+                new SystemEventNotification(
+                    category: 'Approval Decision',
+                    title: "Your request was {$decisionWord}",
+                    message: "{$user->name} {$decision->value} your request ({$approvalRequest->action_type}).{$noteText}",
+                    actionUrl: '/admin/approvals',
+                    actionLabel: 'View Approvals',
+                    farmName: $approvalRequest->farm->name ?? null,
+                    severity: $decision === ApprovalStatus::Approved ? 'info' : 'warning',
+                ),
+            );
+        }
 
         return back()->with($outcome['ok'] ? 'success' : 'error', $outcome['message']);
     }

@@ -39,7 +39,7 @@ const form = useForm({
 });
 
 function submit(): void {
-    form.put(adminRoutes.roles.update.url(String(props.role.id)));
+    form.put(adminRoutes.roles.update.url(Number(props.role.id)));
 }
 </script>
 

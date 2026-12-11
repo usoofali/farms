@@ -6,17 +6,22 @@ use App\Enums\BookingDepositType;
 use App\Enums\BookingScope;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PermissionName;
 use App\Models\EggBooking;
 use App\Models\EggBookingDeposit;
 use App\Models\Farm;
 use App\Models\User;
+use App\Notifications\CustomerBookingNotification;
+use App\Notifications\SystemEventNotification;
 use App\Services\EggBookingForecastService;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 
 class CreateEggBookingAction
 {
     public function __construct(
         private EggBookingForecastService $forecastService,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -26,7 +31,8 @@ class CreateEggBookingAction
      */
     public function execute(array $data, User $actor): EggBooking
     {
-        return DB::transaction(function () use ($data, $actor): EggBooking {
+        /** @var EggBooking $booking */
+        $booking = DB::transaction(function () use ($data, $actor): EggBooking {
             $scope = BookingScope::from((string) ($data['fulfillment_scope'] ?? BookingScope::SingleFarm->value));
             $farmId = $scope === BookingScope::SingleFarm && ! empty($data['farm_id'])
                 ? (int) $data['farm_id']
@@ -101,5 +107,37 @@ class CreateEggBookingAction
 
             return $booking->fresh(['customer', 'farm', 'grade', 'deposits']) ?? $booking;
         });
+
+        $farmLabel = $booking->farm !== null ? $booking->farm->name : 'All Farms (Pooled)';
+        $gradeLabel = $booking->grade !== null ? $booking->grade->name : 'Any Good Eggs';
+        $promised = $booking->promised_date->toDateString();
+
+        $this->notifier->notifyFarmUsers(
+            farmId: $booking->farm_id,
+            permission: PermissionName::BookingsView->value,
+            notification: new SystemEventNotification(
+                category: 'New Egg Booking',
+                title: "New booking {$booking->booking_reference}: {$booking->crates_ordered} crates",
+                message: "{$booking->customer->name} booked {$booking->crates_ordered} crates ({$gradeLabel}) at queue #{$booking->queue_position}. Promised pickup date: {$promised}.",
+                actionUrl: '/bookings',
+                actionLabel: 'Open Booking Queue',
+                farmName: $farmLabel,
+                severity: 'info',
+            ),
+            excludeUserId: $actor->id,
+        );
+
+        $this->notifier->notifyCustomerEmail(
+            $booking->customer->email,
+            new CustomerBookingNotification(
+                subjectLine: "Egg Booking Confirmed ({$booking->booking_reference})",
+                customerName: $booking->customer->name,
+                headline: "Your egg booking {$booking->booking_reference} has been saved.",
+                bodyLine: "Order: {$booking->crates_ordered} crates ({$gradeLabel}) from {$farmLabel}. Expected pickup date: {$promised}.",
+                extraLine: 'We will notify you once your eggs are ready for pickup.',
+            ),
+        );
+
+        return $booking;
     }
 }

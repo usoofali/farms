@@ -4,11 +4,14 @@ namespace App\Actions\Inventory;
 
 use App\Enums\InventoryTransactionType;
 use App\Enums\InventoryTransferStatus;
+use App\Enums\PermissionName;
 use App\Models\Farm;
 use App\Models\InventoryItem;
 use App\Models\InventoryTransfer;
 use App\Models\InventoryTransferItem;
 use App\Models\User;
+use App\Notifications\SystemEventNotification;
+use App\Services\Notifications\FarmNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,6 +19,7 @@ class DispatchInventoryTransferAction
 {
     public function __construct(
         private RecordInventoryTransactionAction $recordTransaction,
+        private FarmNotificationService $notifier,
     ) {}
 
     /**
@@ -25,7 +29,8 @@ class DispatchInventoryTransferAction
      */
     public function execute(array $data, User $actor): InventoryTransfer
     {
-        return DB::transaction(function () use ($data, $actor): InventoryTransfer {
+        /** @var InventoryTransfer $transfer */
+        $transfer = DB::transaction(function () use ($data, $actor): InventoryTransfer {
             $fromFarmId = (int) $data['from_farm_id'];
             $toFarmId = (int) $data['to_farm_id'];
 
@@ -95,5 +100,22 @@ class DispatchInventoryTransferAction
 
             return $transfer->fresh(['items.sourceItem', 'fromFarm', 'toFarm']) ?? $transfer;
         });
+
+        $this->notifier->notifyFarmUsers(
+            farmId: $transfer->to_farm_id,
+            permission: PermissionName::InventoryReceive->value,
+            notification: new SystemEventNotification(
+                category: 'Incoming Stock Transfer',
+                title: "Stock sent from {$transfer->fromFarm->name} ({$transfer->transfer_reference})",
+                message: "{$actor->name} dispatched {$transfer->items->count()} item(s) to {$transfer->toFarm->name}. Confirm receipt once items arrive.",
+                actionUrl: '/inventory/transfers',
+                actionLabel: 'Receive Transfer',
+                farmName: $transfer->toFarm->name,
+                severity: 'info',
+            ),
+            excludeUserId: $actor->id,
+        );
+
+        return $transfer;
     }
 }

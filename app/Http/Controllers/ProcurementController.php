@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Procurement\CreateProcurementAction;
 use App\Actions\Procurement\RecordProcurementPaymentAction;
+use App\Enums\FarmStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Http\Requests\ProcurementPaymentStoreRequest;
@@ -95,7 +96,7 @@ class ProcurementController extends Controller
             ],
             'farms' => Farm::query()
                 ->whereIn('id', $accessibleFarmIds)
-                ->where('is_active', true)
+                ->where('status', FarmStatus::Active->value)
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
             'suppliers' => Supplier::query()

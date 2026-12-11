@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Sales\CreateSaleAction;
 use App\Actions\Sales\ProcessSaleReturnAction;
 use App\Actions\Sales\RecordSalePaymentAction;
+use App\Enums\FarmStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PermissionName;
@@ -105,7 +106,7 @@ class SaleController extends Controller
             ],
             'farms' => Farm::query()
                 ->whereIn('id', $accessibleFarmIds)
-                ->where('is_active', true)
+                ->where('status', FarmStatus::Active->value)
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
             'paymentStatuses' => array_map(
@@ -126,14 +127,28 @@ class SaleController extends Controller
 
         $farms = Farm::query()
             ->whereIn('id', $accessibleFarmIds)
-            ->where('is_active', true)
+            ->where('status', FarmStatus::Active->value)
             ->orderBy('name')
             ->get(['id', 'code', 'name']);
 
         $grades = EggGrade::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
-            ->get(['id', 'name', 'eggs_per_crate', 'is_saleable', 'default_crate_price', 'default_piece_price']);
+            ->get(['id', 'name', 'eggs_per_crate', 'is_saleable', 'default_crate_price']);
+
+        $gradeOptions = $grades->map(static function (EggGrade $grade): array {
+            $perCrate = max(1, $grade->eggs_per_crate);
+            $cratePrice = (float) $grade->default_crate_price;
+
+            return [
+                'id' => $grade->id,
+                'name' => $grade->name,
+                'eggs_per_crate' => $grade->eggs_per_crate,
+                'is_saleable' => $grade->is_saleable,
+                'default_crate_price' => number_format($cratePrice, 2, '.', ''),
+                'default_piece_price' => number_format(round($cratePrice / $perCrate, 2), 2, '.', ''),
+            ];
+        })->values();
 
         $stockMatrix = [];
         foreach ($farms as $farm) {
@@ -176,16 +191,16 @@ class SaleController extends Controller
             ]);
 
         $batches = PoultryBatch::query()
-            ->whereIn('current_farm_id', $accessibleFarmIds)
-            ->whereIn('status', ['active', 'depleting'])
+            ->accessibleTo($user)
+            ->where('current_population', '>', 0)
             ->orderBy('batch_code')
-            ->get(['id', 'batch_code', 'current_farm_id', 'bird_type']);
+            ->get(['id', 'batch_code', 'origin_farm_id', 'stage']);
 
         return Inertia::render('sales/Create', [
             'farms' => $farms,
             'defaultFarmId' => $request->hasSession() ? $request->session()->get('active_farm_id') : ($farms->first()?->id),
             'customers' => $customers,
-            'grades' => $grades,
+            'grades' => $gradeOptions,
             'stockMatrix' => $stockMatrix,
             'batches' => $batches,
             'canOverrideReservation' => $user->hasPermissionTo(PermissionName::BookingsOverrideReservation->value),
