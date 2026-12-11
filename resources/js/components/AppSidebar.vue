@@ -1,0 +1,313 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import {
+    ArrowRightLeft,
+    Bird,
+    Building2,
+    CalendarClock,
+    CheckCircle2,
+    ClipboardCheck,
+    Contact,
+    Egg,
+    HeartPulse,
+    History,
+    LayoutGrid,
+    Package,
+    Receipt,
+    Settings,
+    ShieldCheck,
+    ShoppingBag,
+    Stethoscope,
+    Syringe,
+    Truck,
+    Users,
+    Wallet,
+    Warehouse,
+} from '@lucide/vue';
+import { computed } from 'vue';
+import AppLogo from '@/components/AppLogo.vue';
+import NavMain from '@/components/NavMain.vue';
+import NavUser from '@/components/NavUser.vue';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+} from '@/components/ui/sidebar';
+import { usePermission } from '@/composables/usePermission';
+import { dashboard } from '@/routes';
+import adminRoutes from '@/routes/admin';
+import batchesRoutes from '@/routes/batches';
+import bookingsRoutes from '@/routes/bookings';
+import customersRoutes from '@/routes/customers';
+import dailyLogRoutes from '@/routes/daily-log';
+import eggsRoutes from '@/routes/eggs';
+import expensesRoutes from '@/routes/expenses';
+import farmsRoutes from '@/routes/farms';
+import healthRoutes from '@/routes/health';
+import inventoryRoutes from '@/routes/inventory';
+import mortalityRoutes from '@/routes/mortality';
+import pensRoutes from '@/routes/pens';
+import procurementsRoutes from '@/routes/procurements';
+import salesRoutes from '@/routes/sales';
+import suppliersRoutes from '@/routes/suppliers';
+import type { NavItem } from '@/types';
+
+const { can } = usePermission();
+
+const overviewItems = computed<NavItem[]>(() => [
+    {
+        title: 'Dashboard',
+        href: dashboard(),
+        icon: LayoutGrid,
+    },
+]);
+
+const dailyWorkItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [];
+
+    if (can('daily-log.create')) {
+        items.push({
+            title: 'Daily Pen Log',
+            href: dailyLogRoutes.create(),
+            icon: ClipboardCheck,
+        });
+    }
+
+    if (can('eggs.view')) {
+        items.push({
+            title: 'Eggs & Store',
+            href: eggsRoutes.index(),
+            icon: Egg,
+        });
+    }
+
+    if (can('inventory.view')) {
+        items.push({
+            title: 'Feed & Store',
+            href: inventoryRoutes.index(),
+            icon: Package,
+        });
+        items.push({
+            title: 'Stock Transfers',
+            href: inventoryRoutes.transfers.index(),
+            icon: ArrowRightLeft,
+        });
+    }
+
+    if (can('vaccinations.view')) {
+        items.push({
+            title: 'Vaccines',
+            href: healthRoutes.vaccinations.index(),
+            icon: Syringe,
+        });
+    }
+
+    if (can('health.view')) {
+        items.push({
+            title: 'Health & Drugs',
+            href: healthRoutes.records.index(),
+            icon: Stethoscope,
+        });
+    }
+
+    return items;
+});
+
+const salesFinanceItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [];
+
+    if (can('bookings.view')) {
+        items.push({
+            title: 'Egg Bookings',
+            href: bookingsRoutes.index(),
+            icon: CalendarClock,
+        });
+    }
+
+    if (can('sales.view')) {
+        items.push({
+            title: 'Sales & Invoices',
+            href: salesRoutes.index(),
+            icon: Receipt,
+        });
+    }
+
+    if (can('customers.view')) {
+        items.push({
+            title: 'Customers',
+            href: customersRoutes.index(),
+            icon: Contact,
+        });
+    }
+
+    if (can('suppliers.manage')) {
+        items.push({
+            title: 'Suppliers',
+            href: suppliersRoutes.index(),
+            icon: Truck,
+        });
+    }
+
+    if (can('procurements.view')) {
+        items.push({
+            title: 'Purchases',
+            href: procurementsRoutes.index(),
+            icon: ShoppingBag,
+        });
+    }
+
+    if (can('expenses.view')) {
+        items.push({
+            title: 'Expenses',
+            href: expensesRoutes.index(),
+            icon: Wallet,
+        });
+    }
+
+    return items;
+});
+
+const operationsItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [];
+
+    if (can('farms.view')) {
+        items.push({
+            title: 'Farms',
+            href: farmsRoutes.index(),
+            icon: Building2,
+        });
+    }
+
+    if (can('pens.view')) {
+        items.push({
+            title: 'Pens',
+            href: pensRoutes.index(),
+            icon: Warehouse,
+        });
+    }
+
+    return items;
+});
+
+const flockItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [];
+
+    if (can('batches.view')) {
+        items.push({
+            title: 'Poultry Batches',
+            href: batchesRoutes.index(),
+            icon: Bird,
+        });
+    }
+
+    if (can('mortality.view')) {
+        items.push({
+            title: 'Mortality & Culling',
+            href: mortalityRoutes.index(),
+            icon: HeartPulse,
+        });
+    }
+
+    return items;
+});
+
+const adminItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [];
+
+    if (can('users.view')) {
+        items.push({
+            title: 'Users',
+            href: adminRoutes.users.index(),
+            icon: Users,
+        });
+    }
+
+    if (can('roles.view')) {
+        items.push({
+            title: 'Roles & Permissions',
+            href: adminRoutes.roles.index(),
+            icon: ShieldCheck,
+        });
+    }
+
+    if (can('approvals.view')) {
+        items.push({
+            title: 'Approval Queue',
+            href: adminRoutes.approvals.index(),
+            icon: CheckCircle2,
+        });
+    }
+
+    if (can('audit-logs.view')) {
+        items.push({
+            title: 'Audit Logs',
+            href: adminRoutes.auditLogs.index(),
+            icon: History,
+        });
+    }
+
+    if (can('settings.manage')) {
+        items.push({
+            title: 'System Settings',
+            href: adminRoutes.settings.index(),
+            icon: Settings,
+        });
+    }
+
+    return items;
+});
+</script>
+
+<template>
+    <Sidebar collapsible="icon" variant="inset">
+        <SidebarHeader>
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton size="lg" as-child>
+                        <Link :href="dashboard()">
+                            <AppLogo />
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarHeader>
+
+        <SidebarContent>
+            <NavMain label="Overview" :items="overviewItems" />
+            <NavMain
+                v-if="dailyWorkItems.length > 0"
+                label="Daily Work"
+                :items="dailyWorkItems"
+            />
+            <NavMain
+                v-if="salesFinanceItems.length > 0"
+                label="Sales & Finance"
+                :items="salesFinanceItems"
+            />
+            <NavMain
+                v-if="flockItems.length > 0"
+                label="Flock Management"
+                :items="flockItems"
+            />
+            <NavMain
+                v-if="operationsItems.length > 0"
+                label="Farm Structure"
+                :items="operationsItems"
+            />
+            <NavMain
+                v-if="adminItems.length > 0"
+                label="Administration"
+                :items="adminItems"
+            />
+        </SidebarContent>
+
+        <SidebarFooter>
+            <NavUser />
+        </SidebarFooter>
+    </Sidebar>
+    <slot />
+</template>
