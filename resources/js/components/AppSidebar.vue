@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowRightLeft,
     BarChart3,
@@ -28,7 +28,7 @@ import {
     Wallet,
     Warehouse,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -36,11 +36,14 @@ import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
+    SidebarGroup,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { usePermission } from '@/composables/usePermission';
 import { dashboard } from '@/routes';
 import adminRoutes from '@/routes/admin';
@@ -65,18 +68,32 @@ import suppliersRoutes from '@/routes/suppliers';
 import type { NavItem } from '@/types';
 
 const { can } = usePermission();
+const { isCurrentUrl } = useCurrentUrl();
+const page = usePage();
+const { isMobile, setOpenMobile } = useSidebar();
+
+watch(
+    () => page.url,
+    () => {
+        if (isMobile.value) {
+            setOpenMobile(false);
+        }
+    },
+);
+
+function closeMobileSidebar(): void {
+    if (isMobile.value) {
+        setOpenMobile(false);
+    }
+}
 
 const overviewItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [
         {
-            title: 'Dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
-        {
             title: 'Notifications',
             href: notificationsRoutes.index(),
             icon: Bell,
+            iconColor: 'text-amber-400',
         },
     ];
 
@@ -85,6 +102,7 @@ const overviewItems = computed<NavItem[]>(() => {
             title: 'Alerts & Weather',
             href: alertsRoutes.index(),
             icon: BellRing,
+            iconColor: 'text-rose-400',
         });
     }
 
@@ -93,6 +111,7 @@ const overviewItems = computed<NavItem[]>(() => {
             title: 'Reports',
             href: reportsRoutes.index(),
             icon: BarChart3,
+            iconColor: 'text-sky-400',
         });
     }
 
@@ -107,6 +126,7 @@ const dailyWorkItems = computed<NavItem[]>(() => {
             title: 'Daily Pen Log',
             href: dailyLogRoutes.create(),
             icon: ClipboardCheck,
+            iconColor: 'text-lime-400',
         });
     }
 
@@ -115,6 +135,7 @@ const dailyWorkItems = computed<NavItem[]>(() => {
             title: 'Eggs & Store',
             href: eggsRoutes.index(),
             icon: Egg,
+            iconColor: 'text-amber-300',
         });
     }
 
@@ -123,11 +144,13 @@ const dailyWorkItems = computed<NavItem[]>(() => {
             title: 'Feed & Store',
             href: inventoryRoutes.index(),
             icon: Package,
+            iconColor: 'text-orange-400',
         });
         items.push({
             title: 'Stock Transfers',
             href: inventoryRoutes.transfers.index(),
             icon: ArrowRightLeft,
+            iconColor: 'text-cyan-400',
         });
     }
 
@@ -136,6 +159,7 @@ const dailyWorkItems = computed<NavItem[]>(() => {
             title: 'Vaccines',
             href: healthRoutes.vaccinations.index(),
             icon: Syringe,
+            iconColor: 'text-violet-400',
         });
     }
 
@@ -144,6 +168,7 @@ const dailyWorkItems = computed<NavItem[]>(() => {
             title: 'Health & Drugs',
             href: healthRoutes.records.index(),
             icon: Stethoscope,
+            iconColor: 'text-pink-400',
         });
     }
 
@@ -158,6 +183,7 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Egg Bookings',
             href: bookingsRoutes.index(),
             icon: CalendarClock,
+            iconColor: 'text-yellow-400',
         });
     }
 
@@ -166,6 +192,7 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Sales & Invoices',
             href: salesRoutes.index(),
             icon: Receipt,
+            iconColor: 'text-emerald-300',
         });
     }
 
@@ -174,6 +201,7 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Customers',
             href: customersRoutes.index(),
             icon: Contact,
+            iconColor: 'text-indigo-300',
         });
     }
 
@@ -182,6 +210,7 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Suppliers',
             href: suppliersRoutes.index(),
             icon: Truck,
+            iconColor: 'text-orange-300',
         });
     }
 
@@ -190,6 +219,7 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Purchases',
             href: procurementsRoutes.index(),
             icon: ShoppingBag,
+            iconColor: 'text-fuchsia-400',
         });
     }
 
@@ -198,11 +228,13 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             title: 'Expenses',
             href: expensesRoutes.index(),
             icon: Wallet,
+            iconColor: 'text-rose-300',
         });
         items.push({
             title: 'Cash & Bank',
             href: financeRoutes.accounts.index(),
             icon: Landmark,
+            iconColor: 'text-teal-300',
         });
     }
 
@@ -217,6 +249,7 @@ const operationsItems = computed<NavItem[]>(() => {
             title: 'Farms',
             href: farmsRoutes.index(),
             icon: Building2,
+            iconColor: 'text-sky-300',
         });
     }
 
@@ -225,6 +258,7 @@ const operationsItems = computed<NavItem[]>(() => {
             title: 'Pens',
             href: pensRoutes.index(),
             icon: Warehouse,
+            iconColor: 'text-amber-300',
         });
     }
 
@@ -239,6 +273,7 @@ const flockItems = computed<NavItem[]>(() => {
             title: 'Poultry Batches',
             href: batchesRoutes.index(),
             icon: Bird,
+            iconColor: 'text-lime-300',
         });
     }
 
@@ -247,6 +282,7 @@ const flockItems = computed<NavItem[]>(() => {
             title: 'Mortality & Culling',
             href: mortalityRoutes.index(),
             icon: HeartPulse,
+            iconColor: 'text-rose-400',
         });
     }
 
@@ -261,6 +297,7 @@ const adminItems = computed<NavItem[]>(() => {
             title: 'Users',
             href: adminRoutes.users.index(),
             icon: Users,
+            iconColor: 'text-blue-400',
         });
     }
 
@@ -269,6 +306,7 @@ const adminItems = computed<NavItem[]>(() => {
             title: 'Roles & Permissions',
             href: adminRoutes.roles.index(),
             icon: ShieldCheck,
+            iconColor: 'text-purple-400',
         });
     }
 
@@ -277,6 +315,7 @@ const adminItems = computed<NavItem[]>(() => {
             title: 'Approval Queue',
             href: adminRoutes.approvals.index(),
             icon: CheckCircle2,
+            iconColor: 'text-emerald-400',
         });
     }
 
@@ -285,6 +324,7 @@ const adminItems = computed<NavItem[]>(() => {
             title: 'Audit Logs',
             href: adminRoutes.auditLogs.index(),
             icon: History,
+            iconColor: 'text-amber-400',
         });
     }
 
@@ -293,6 +333,7 @@ const adminItems = computed<NavItem[]>(() => {
             title: 'System Settings',
             href: adminRoutes.settings.index(),
             icon: Settings,
+            iconColor: 'text-cyan-300',
         });
     }
 
@@ -306,7 +347,7 @@ const adminItems = computed<NavItem[]>(() => {
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                        <Link :href="dashboard()" @click="closeMobileSidebar">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>
@@ -315,31 +356,60 @@ const adminItems = computed<NavItem[]>(() => {
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain label="Overview" :items="overviewItems" />
+            <SidebarGroup class="px-2 pt-2 pb-1">
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isCurrentUrl(dashboard())"
+                            tooltip="Dashboard"
+                        >
+                            <Link
+                                :href="dashboard()"
+                                @click="closeMobileSidebar"
+                            >
+                                <LayoutGrid class="shrink-0 text-emerald-400" />
+                                <span>Dashboard</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarGroup>
             <NavMain
                 v-if="dailyWorkItems.length > 0"
                 label="Daily Work"
                 :items="dailyWorkItems"
+                :default-open="true"
             />
             <NavMain
                 v-if="salesFinanceItems.length > 0"
                 label="Sales & Finance"
                 :items="salesFinanceItems"
+                :default-open="false"
             />
             <NavMain
                 v-if="flockItems.length > 0"
                 label="Flock Management"
                 :items="flockItems"
+                :default-open="false"
+            />
+            <NavMain
+                v-if="overviewItems.length > 0"
+                label="Alerts & Reports"
+                :items="overviewItems"
+                :default-open="true"
             />
             <NavMain
                 v-if="operationsItems.length > 0"
                 label="Farm Structure"
                 :items="operationsItems"
+                :default-open="false"
             />
             <NavMain
                 v-if="adminItems.length > 0"
                 label="Administration"
                 :items="adminItems"
+                :default-open="false"
             />
         </SidebarContent>
 

@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             ExpenseCategorySeeder::class,
             FinancialAccountSeeder::class,
             AlertRuleSeeder::class,
+            ComprehensiveFarmDataSeeder::class,
         ]);
 
         $admin = User::query()->firstOrCreate(
