@@ -1,0 +1,1 @@
+import{Dt as e,H as t,h as n,rt as r,s as i,v as a,w as o}from"./runtime-dom.esm-bundler-DXESqJcZ.js";var s={class:`text-sm text-red-600 dark:text-red-500`},c=o({__name:`InputError`,props:{message:{}},setup(o){return(c,l)=>r((t(),a(`div`,null,[n(`p`,s,e(o.message),1)],512)),[[i,o.message]])}});export{c as t};
