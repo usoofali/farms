@@ -1066,14 +1066,11 @@ class ComprehensiveFarmDataSeeder extends Seeder
         $ankaManager = $users['anka_manager'];
         $salesOfficer = $users['sales'];
 
-        $jumbo = EggGrade::query()->where('code', 'JUMBO')->firstOrFail();
-        $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
-        $medium = EggGrade::query()->where('code', 'MEDIUM')->firstOrFail();
-        $small = EggGrade::query()->where('code', 'SMALL')->firstOrFail();
+        $fresh = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
         $cracked = EggGrade::query()->where('code', 'CRACKED')->firstOrFail();
 
-        $gusauBalances = [$jumbo->id => 0, $large->id => 0, $medium->id => 0, $small->id => 0, $cracked->id => 0];
-        $ankaBalances = [$jumbo->id => 0, $large->id => 0, $medium->id => 0, $small->id => 0, $cracked->id => 0];
+        $gusauBalances = [$fresh->id => 0, $cracked->id => 0];
+        $ankaBalances = [$fresh->id => 0, $cracked->id => 0];
 
         // 14 rolling days of daily egg production across Gusau Pens 1 & 2 and Anka Pen 1
         for ($d = 13; $d >= 0; $d--) {
@@ -1081,10 +1078,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
 
             // Gusau Batch 1 (~1,890 eggs/day = 63 crates)
             $g1 = [
-                $jumbo->id => 360,
-                $large->id => 930,
-                $medium->id => 450,
-                $small->id => 120,
+                $fresh->id => 1860,
                 $cracked->id => 30,
             ];
             foreach ($g1 as $gradeId => $qty) {
@@ -1104,9 +1098,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
 
             // Gusau Batch 2 (~810 eggs/day = 27 crates, declining old layers)
             $g2 = [
-                $large->id => 420,
-                $medium->id => 300,
-                $small->id => 60,
+                $fresh->id => 780,
                 $cracked->id => 30,
             ];
             foreach ($g2 as $gradeId => $qty) {
@@ -1126,10 +1118,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
 
             // Anka Batch 3 (~1,440 eggs/day = 48 crates)
             $a3 = [
-                $jumbo->id => 180,
-                $large->id => 750,
-                $medium->id => 390,
-                $small->id => 90,
+                $fresh->id => 1410,
                 $cracked->id => 30,
             ];
             foreach ($a3 as $gradeId => $qty) {
@@ -1193,7 +1182,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'farm_id' => $gusau->id,
             'fulfillment_scope' => BookingScope::SingleFarm,
             'customer_id' => $customers['depot_gusau']->id,
-            'egg_grade_id' => $large->id,
+            'egg_grade_id' => $fresh->id,
             'crates_ordered' => 120,
             'crates_fulfilled' => 120,
             'crates_remaining' => 0,
@@ -1227,22 +1216,22 @@ class ComprehensiveFarmDataSeeder extends Seeder
         SaleItem::query()->create([
             'sale_id' => $sale1->id,
             'product_type' => SaleProductType::Eggs,
-            'egg_grade_id' => $large->id,
-            'description' => 'Large Eggs (Crate)',
+            'egg_grade_id' => $fresh->id,
+            'description' => 'Fresh Eggs (Crate)',
             'unit' => 'crate',
             'quantity' => 120,
             'quantity_eggs' => 3600,
             'unit_price' => 4500,
             'line_total' => 540000,
         ]);
-        $gusauBalances[$large->id] -= 3600;
+        $gusauBalances[$fresh->id] -= 3600;
         EggStockMovement::query()->create([
             'farm_id' => $gusau->id,
-            'egg_grade_id' => $large->id,
+            'egg_grade_id' => $fresh->id,
             'movement_date' => now()->subDays(2)->toDateString(),
             'type' => EggStockMovementType::SaleOut,
             'quantity_eggs' => -3600,
-            'balance_after_eggs' => $gusauBalances[$large->id],
+            'balance_after_eggs' => $gusauBalances[$fresh->id],
             'reference_type' => Sale::class,
             'reference_id' => $sale1->id,
             'reason' => "Sale {$sale1->invoice_number}",
@@ -1262,7 +1251,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'egg_booking_id' => $bkFulfilled->id,
             'sale_id' => $sale1->id,
             'farm_id' => $gusau->id,
-            'egg_grade_id' => $large->id,
+            'egg_grade_id' => $fresh->id,
             'crates_fulfilled' => 120,
             'eggs_fulfilled' => 3600,
             'fulfilled_at' => now()->subDays(2),
@@ -1292,7 +1281,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'farm_id' => $gusau->id,
             'fulfillment_scope' => BookingScope::SingleFarm,
             'customer_id' => $customers['bakery']->id,
-            'egg_grade_id' => $medium->id,
+            'egg_grade_id' => $fresh->id,
             'crates_ordered' => 150,
             'crates_fulfilled' => 60,
             'crates_remaining' => 90,
@@ -1325,22 +1314,22 @@ class ComprehensiveFarmDataSeeder extends Seeder
         $sale2Item = SaleItem::query()->create([
             'sale_id' => $sale2->id,
             'product_type' => SaleProductType::Eggs,
-            'egg_grade_id' => $medium->id,
-            'description' => 'Medium Eggs (Crate)',
+            'egg_grade_id' => $fresh->id,
+            'description' => 'Fresh Eggs (Crate)',
             'unit' => 'crate',
             'quantity' => 60,
             'quantity_eggs' => 1800,
             'unit_price' => 4200,
             'line_total' => 252000,
         ]);
-        $gusauBalances[$medium->id] -= 1800;
+        $gusauBalances[$fresh->id] -= 1800;
         EggStockMovement::query()->create([
             'farm_id' => $gusau->id,
-            'egg_grade_id' => $medium->id,
+            'egg_grade_id' => $fresh->id,
             'movement_date' => now()->subDay()->toDateString(),
             'type' => EggStockMovementType::SaleOut,
             'quantity_eggs' => -1800,
-            'balance_after_eggs' => $gusauBalances[$medium->id],
+            'balance_after_eggs' => $gusauBalances[$fresh->id],
             'reference_type' => Sale::class,
             'reference_id' => $sale2->id,
             'reason' => "Sale {$sale2->invoice_number}",
@@ -1358,7 +1347,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'egg_booking_id' => $bkPartial->id,
             'sale_id' => $sale2->id,
             'farm_id' => $gusau->id,
-            'egg_grade_id' => $medium->id,
+            'egg_grade_id' => $fresh->id,
             'crates_fulfilled' => 60,
             'eggs_fulfilled' => 1800,
             'fulfilled_at' => now()->subDay(),
@@ -1376,14 +1365,14 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'reason' => '1 extra crate returned intact by bakery driver',
             'recorded_by' => $salesOfficer->id,
         ]);
-        $gusauBalances[$medium->id] += 30;
+        $gusauBalances[$fresh->id] += 30;
         EggStockMovement::query()->create([
             'farm_id' => $gusau->id,
-            'egg_grade_id' => $medium->id,
+            'egg_grade_id' => $fresh->id,
             'movement_date' => now()->toDateString(),
             'type' => EggStockMovementType::ReturnIn,
             'quantity_eggs' => 30,
-            'balance_after_eggs' => $gusauBalances[$medium->id],
+            'balance_after_eggs' => $gusauBalances[$fresh->id],
             'reference_type' => Sale::class,
             'reference_id' => $sale2->id,
             'reason' => 'Resaleable return from bakery',
@@ -1418,7 +1407,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'promised_date' => now()->addDays(4)->toDateString(),
             'status' => BookingStatus::Queued,
             'is_at_risk' => false,
-            'notes' => 'Mixed saleable grades pooled from Gusau + Anka.',
+            'notes' => 'Pooled fresh egg crates from Gusau + Anka.',
             'recorded_by' => $salesOfficer->id,
         ]);
         EggBookingDeposit::query()->create([
@@ -1435,7 +1424,7 @@ class ComprehensiveFarmDataSeeder extends Seeder
             'farm_id' => $anka->id,
             'fulfillment_scope' => BookingScope::SingleFarm,
             'customer_id' => $customers['retail_anka']->id,
-            'egg_grade_id' => $large->id,
+            'egg_grade_id' => $fresh->id,
             'crates_ordered' => 40,
             'crates_fulfilled' => 0,
             'crates_remaining' => 0,
@@ -1484,22 +1473,22 @@ class ComprehensiveFarmDataSeeder extends Seeder
         SaleItem::query()->create([
             'sale_id' => $sale3->id,
             'product_type' => SaleProductType::Eggs,
-            'egg_grade_id' => $large->id,
-            'description' => 'Large Eggs (Crate)',
+            'egg_grade_id' => $fresh->id,
+            'description' => 'Fresh Eggs (Crate)',
             'unit' => 'crate',
             'quantity' => 50,
             'quantity_eggs' => 1500,
             'unit_price' => 4500,
             'line_total' => 225000,
         ]);
-        $ankaBalances[$large->id] -= 1500;
+        $ankaBalances[$fresh->id] -= 1500;
         EggStockMovement::query()->create([
             'farm_id' => $anka->id,
-            'egg_grade_id' => $large->id,
+            'egg_grade_id' => $fresh->id,
             'movement_date' => now()->toDateString(),
             'type' => EggStockMovementType::SaleOut,
             'quantity_eggs' => -1500,
-            'balance_after_eggs' => $ankaBalances[$large->id],
+            'balance_after_eggs' => $ankaBalances[$fresh->id],
             'reference_type' => Sale::class,
             'reference_id' => $sale3->id,
             'reason' => "Sale {$sale3->invoice_number}",

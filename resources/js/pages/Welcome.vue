@@ -15,6 +15,7 @@ import {
     Truck,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Button } from '@/components/ui/button';
 import { dashboard, login } from '@/routes';
 
@@ -27,20 +28,12 @@ type PublicFarm = {
     established_year: number | null;
 };
 
-type PublicEggGrade = {
-    id: number;
-    name: string;
-    eggs_per_crate: number;
-};
-
 const props = withDefaults(
     defineProps<{
         farms?: PublicFarm[];
-        eggGrades?: PublicEggGrade[];
     }>(),
     {
         farms: () => [],
-        eggGrades: () => [],
     },
 );
 
@@ -69,14 +62,6 @@ const displayFarms = computed<PublicFarm[]>(() => {
             established_year: 2024,
         },
     ];
-});
-
-const displayEggSizes = computed<string>(() => {
-    if (props.eggGrades.length > 0) {
-        return props.eggGrades.map((grade) => grade.name).join(', ');
-    }
-
-    return 'Jumbo, Large, Medium, Small, Pullet';
 });
 </script>
 
@@ -142,6 +127,7 @@ const displayEggSizes = computed<string>(() => {
                 </nav>
 
                 <div class="flex items-center gap-2">
+                    <ThemeToggle />
                     <Button v-if="$page.props.auth.user" as-child size="sm">
                         <Link :href="dashboard()">Open Dashboard</Link>
                     </Button>
@@ -175,7 +161,7 @@ const displayEggSizes = computed<string>(() => {
                     <h1
                         class="text-3xl leading-tight font-bold tracking-tight text-white sm:text-5xl"
                     >
-                        Fresh, Graded Farm Eggs Straight from Zamfara.
+                        Fresh Farm Eggs Straight from Zamfara.
                     </h1>
 
                     <p
@@ -244,7 +230,7 @@ const displayEggSizes = computed<string>(() => {
                     </div>
                     <div class="flex items-center gap-2.5 text-emerald-100">
                         <Egg class="size-4 shrink-0 text-amber-300" />
-                        <span>Collected &amp; Graded Fresh Daily</span>
+                        <span>Collected &amp; Packed Fresh Daily</span>
                     </div>
                     <div class="flex items-center gap-2.5 text-emerald-100">
                         <Truck class="size-4 shrink-0 text-amber-300" />
@@ -267,8 +253,8 @@ const displayEggSizes = computed<string>(() => {
                     What We Sell
                 </h2>
                 <p class="text-sm text-muted-foreground sm:text-base">
-                    Quality poultry products carefully sorted and packed at our
-                    farms every day.
+                    Quality poultry products carefully collected and packed at
+                    our farms every day.
                 </p>
             </div>
 
@@ -281,15 +267,10 @@ const displayEggSizes = computed<string>(() => {
                     >
                         <Egg class="size-5" />
                     </div>
-                    <h3 class="text-base font-semibold">
-                        Fresh Graded Table Eggs
-                    </h3>
+                    <h3 class="text-base font-semibold">Fresh Table Eggs</h3>
                     <p class="mt-2 text-sm text-muted-foreground">
-                        Clean, fresh eggs packed 30 per crate in clear sizes:
-                        <strong class="text-foreground">{{
-                            displayEggSizes
-                        }}</strong
-                        >.
+                        Clean, fresh ungraded farm eggs collected daily and
+                        packed 30 per crate.
                     </p>
                 </div>
 
@@ -361,7 +342,7 @@ const displayEggSizes = computed<string>(() => {
                         Started in Gusau in 2016 and expanded to Anka in 2024,
                         our company focuses on clean poultry housing, steady
                         feeding, timely vaccinations, and honest weights and
-                        grading.
+                        counts.
                     </p>
                     <ul class="space-y-2.5 text-sm text-foreground">
                         <li class="flex items-start gap-2.5">
@@ -369,8 +350,9 @@ const displayEggSizes = computed<string>(() => {
                                 class="mt-0.5 size-4 shrink-0 text-primary"
                             />
                             <span>
-                                Eggs are collected daily, sorted by size, and
-                                stored in clean crates ready for dispatch.
+                                Eggs are collected daily, checked for clean
+                                shells, and stored in clean crates ready for
+                                dispatch.
                             </span>
                         </li>
                         <li class="flex items-start gap-2.5">
@@ -417,8 +399,8 @@ const displayEggSizes = computed<string>(() => {
                                     Call or Visit Either Farm
                                 </div>
                                 <p class="text-xs text-muted-foreground">
-                                    Let our sales team know the egg size and
-                                    number of crates you need.
+                                    Let our sales team know the number of crates
+                                    you need.
                                 </p>
                             </div>
                         </div>

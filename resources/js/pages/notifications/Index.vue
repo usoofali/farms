@@ -153,24 +153,30 @@ function markAllAsRead(): void {
                 </template>
 
                 <template #cell-title="{ row }">
-                    <div
-                        class="font-medium"
-                        :class="
-                            row.is_read
-                                ? 'text-muted-foreground'
-                                : 'text-foreground'
-                        "
-                    >
-                        {{ row.title }}
-                    </div>
-                    <div class="text-xs text-muted-foreground">
-                        {{ row.message }}
-                    </div>
-                    <div
-                        v-if="row.farm_name"
-                        class="mt-0.5 text-xs text-muted-foreground"
-                    >
-                        {{ row.farm_name }} • {{ row.category }}
+                    <div class="max-w-[260px]">
+                        <div
+                            class="truncate font-medium"
+                            :class="
+                                row.is_read
+                                    ? 'text-muted-foreground'
+                                    : 'text-foreground'
+                            "
+                            :title="row.title"
+                        >
+                            {{ row.title }}
+                        </div>
+                        <div
+                            class="truncate text-xs text-muted-foreground"
+                            :title="row.message"
+                        >
+                            {{ row.message }}
+                        </div>
+                        <div
+                            v-if="row.farm_name"
+                            class="mt-0.5 truncate text-xs text-muted-foreground"
+                        >
+                            {{ row.farm_name }} • {{ row.category }}
+                        </div>
                     </div>
                 </template>
 

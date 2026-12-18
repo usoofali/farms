@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { Building2, CalendarClock, ClipboardCheck } from '@lucide/vue';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 import { home } from '@/routes';
 
 defineProps<{
@@ -122,8 +123,12 @@ const currentYear = new Date().getFullYear();
         </div>
 
         <div
-            class="flex flex-col items-center justify-center p-6 sm:p-10 lg:p-12"
+            class="relative flex flex-col items-center justify-center p-6 sm:p-10 lg:p-12"
         >
+            <div class="absolute top-4 right-4 sm:top-6 sm:right-6">
+                <ThemeToggle />
+            </div>
+
             <div class="mb-6 flex flex-col items-center lg:hidden">
                 <Link
                     :href="home()"

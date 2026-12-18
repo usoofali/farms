@@ -41,7 +41,7 @@ class DailyPenLogController extends Controller
             ->whereIn('farm_id', $accessibleFarmIds)
             ->when($activeFarmId !== null && in_array($activeFarmId, $accessibleFarmIds, true), fn ($q) => $q->where('farm_id', $activeFarmId))
             ->where('status', PenStatus::Active->value)
-            ->orderBy('farm_id')
+            ->orderBy('name')
             ->orderBy('code')
             ->get()
             ->map(static function (Pen $pen): array {

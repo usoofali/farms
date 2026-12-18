@@ -145,9 +145,10 @@ const createForm = useForm({
     fulfillment_scope: props.scopes[0]?.value ?? 'single_farm',
     farm_id: props.farms[0]?.id ? String(props.farms[0].id) : '',
     customer_id: props.customers[0]?.id ? String(props.customers[0].id) : '',
-    egg_grade_id: '',
+    egg_grade_id: props.grades.length === 1 ? String(props.grades[0].id) : '',
     crates_ordered: '10',
-    agreed_crate_price: '',
+    agreed_crate_price:
+        props.grades.length === 1 ? props.grades[0].default_crate_price : '',
     promised_date: '',
     deposit_amount: '0',
     deposit_method: props.paymentMethods[0]?.value ?? 'cash',
@@ -170,7 +171,7 @@ const fulfillForm = useForm({
 const historyColumns: DataTableColumn[] = [
     { key: 'booking_reference', label: 'Booking Ref' },
     { key: 'customer_name', label: 'Customer' },
-    { key: 'farm_name', label: 'Farm & Size' },
+    { key: 'farm_name', label: 'Farm' },
     { key: 'crates_remaining', label: 'Crates Left / Ordered', align: 'right' },
     { key: 'promised_date', label: 'Promised Date' },
     { key: 'status', label: 'Status' },
@@ -228,6 +229,10 @@ function openCreateModal(): void {
     createForm.customer_id = props.customers[0]?.id
         ? String(props.customers[0].id)
         : '';
+    createForm.egg_grade_id =
+        props.grades.length === 1 ? String(props.grades[0].id) : '';
+    createForm.agreed_crate_price =
+        props.grades.length === 1 ? props.grades[0].default_crate_price : '';
     createForm.deposit_method = props.paymentMethods[0]?.value ?? 'cash';
     estimate.value = null;
     estimateError.value = '';
@@ -739,15 +744,15 @@ function formatMoney(amount: number): string {
                             </select>
                         </div>
 
-                        <div class="space-y-1.5">
-                            <Label for="bk-grade">Egg Size</Label>
+                        <div v-if="grades.length > 1" class="space-y-1.5">
+                            <Label for="bk-grade">Egg Type</Label>
                             <select
                                 id="bk-grade"
                                 v-model="createForm.egg_grade_id"
                                 class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                                 @change="onSelectGradeForBooking"
                             >
-                                <option value="">Any Good Eggs (Mixed)</option>
+                                <option value="">Fresh Eggs (Any)</option>
                                 <option
                                     v-for="g in grades"
                                     :key="g.id"
@@ -963,10 +968,13 @@ function formatMoney(amount: number): string {
                         </div>
 
                         <div
-                            v-if="activeBooking?.egg_grade_id === null"
+                            v-if="
+                                activeBooking?.egg_grade_id === null &&
+                                grades.length > 1
+                            "
                             class="space-y-1.5"
                         >
-                            <Label for="ful-grade">Egg Size Given</Label>
+                            <Label for="ful-grade">Egg Type Given</Label>
                             <select
                                 id="ful-grade"
                                 v-model="fulfillForm.egg_grade_id"

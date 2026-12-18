@@ -210,7 +210,7 @@ function formatMoney(amount: number): string {
             >
                 <template #actions>
                     <Button
-                        v-if="can('expenses.create')"
+                        v-if="can('accounts.manage')"
                         variant="outline"
                         @click="accountModalOpen = true"
                     >
@@ -218,7 +218,7 @@ function formatMoney(amount: number): string {
                         Add Account
                     </Button>
                     <Button
-                        v-if="can('expenses.create') && accounts.length >= 2"
+                        v-if="can('accounts.transact') && accounts.length >= 2"
                         variant="outline"
                         @click="transferModalOpen = true"
                     >
@@ -226,7 +226,7 @@ function formatMoney(amount: number): string {
                         Move Cash to Bank
                     </Button>
                     <Button
-                        v-if="can('expenses.create') && accounts.length > 0"
+                        v-if="can('accounts.transact') && accounts.length > 0"
                         @click="txModalOpen = true"
                     >
                         <Wallet class="size-4" />
@@ -317,9 +317,16 @@ function formatMoney(amount: number): string {
                 </template>
 
                 <template #cell-description="{ row }">
-                    <div class="font-medium">{{ row.description }}</div>
-                    <div class="text-xs text-muted-foreground">
-                        By {{ row.recorded_by }}
+                    <div class="max-w-[240px]">
+                        <div
+                            class="truncate font-medium"
+                            :title="row.description"
+                        >
+                            {{ row.description }}
+                        </div>
+                        <div class="truncate text-xs text-muted-foreground">
+                            By {{ row.recorded_by }}
+                        </div>
                     </div>
                 </template>
 

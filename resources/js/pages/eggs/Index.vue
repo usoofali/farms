@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Egg, MinusCircle, Plus } from '@lucide/vue';
+import {
+    AlertTriangle,
+    ClipboardCheck,
+    Egg,
+    MinusCircle,
+    Plus,
+} from '@lucide/vue';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import DataTable, {
@@ -8,8 +14,7 @@ import DataTable, {
 } from '@/components/pfims/DataTable.vue';
 import PageContainer from '@/components/pfims/PageContainer.vue';
 import PageHeader from '@/components/pfims/PageHeader.vue';
-import SectionCard from '@/components/pfims/SectionCard.vue';
-import StatusBadge from '@/components/pfims/StatusBadge.vue';
+import StatCard from '@/components/pfims/StatCard.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -33,33 +38,34 @@ type EggRow = {
     farm_name: string;
     pen_name: string;
     batch_code: string;
-    grade_name: string;
-    is_saleable: boolean;
-    quantity_eggs: number;
-    crates: number;
-    loose_eggs: number;
+    fresh_eggs: number;
+    fresh_crates: number;
+    fresh_loose: number;
+    cracked_eggs: number;
+    total_eggs: number;
     recorded_by: string;
 };
 
-type GradeStock = {
-    egg_grade_id: number;
-    name: string;
-    is_saleable: boolean;
-    eggs_per_crate: number;
-    total_eggs: number;
-    crates: number;
-    loose_eggs: number;
+type StockSummary = {
+    fresh_eggs: number;
+    fresh_crates: number;
+    fresh_loose: number;
+    cracked_eggs: number;
+    cracked_crates: number;
+    cracked_loose: number;
+    today_eggs: number;
+    today_crates: number;
+    today_loose: number;
 };
 
 const props = defineProps<{
     productions: PaginatedData<EggRow>;
-    stockByGrade: GradeStock[];
+    stockSummary: StockSummary;
     farms: FarmSummary[];
     grades: Array<{ id: number; name: string; eggs_per_crate: number }>;
     writeOffTypes: Array<{ value: string; label: string }>;
     filters: {
         farm_id: number | null;
-        egg_grade_id: number | null;
         per_page: number;
     };
 }>();
@@ -76,11 +82,6 @@ defineOptions({
 const { can } = usePermission();
 const farmId = ref(
     props.filters.farm_id !== null ? String(props.filters.farm_id) : '',
-);
-const gradeId = ref(
-    props.filters.egg_grade_id !== null
-        ? String(props.filters.egg_grade_id)
-        : '',
 );
 const writeOffOpen = ref(false);
 
@@ -99,8 +100,9 @@ const columns: DataTableColumn[] = [
     { key: 'farm_name', label: 'Farm' },
     { key: 'pen_name', label: 'Pen' },
     { key: 'batch_code', label: 'Batch' },
-    { key: 'grade_name', label: 'Egg Size' },
-    { key: 'crates', label: 'Crates + Loose', align: 'right' },
+    { key: 'fresh_crates', label: 'Fresh Eggs', align: 'right' },
+    { key: 'cracked_eggs', label: 'Cracked', align: 'right' },
+    { key: 'total_eggs', label: 'Total Eggs', align: 'right' },
     { key: 'recorded_by', label: 'Recorded By' },
 ];
 
@@ -109,7 +111,6 @@ function applyFilters(): void {
         eggsRoutes.index.url(),
         {
             farm_id: farmId.value || undefined,
-            egg_grade_id: gradeId.value || undefined,
         },
         { preserveState: true, replace: true },
     );
@@ -132,7 +133,7 @@ function submitWriteOff(): void {
     <PageContainer>
         <PageHeader
             title="Eggs & Egg Store"
-            subtitle="See eggs collected by size and how many crates are in the store right now."
+            subtitle="See daily egg collections and how many crates are in the store right now."
         >
             <template #actions>
                 <Button v-if="can('daily-log.create')" as-child size="sm">
@@ -154,41 +155,29 @@ function submitWriteOff(): void {
             </template>
         </PageHeader>
 
-        <SectionCard
-            title="Eggs Currently in Store"
-            description="Available crates and loose eggs for each egg size."
-        >
-            <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <div
-                    v-for="item in stockByGrade"
-                    :key="item.egg_grade_id"
-                    class="rounded-xl border border-border/80 bg-muted/20 p-3.5"
-                >
-                    <div class="flex items-center justify-between gap-1">
-                        <span class="text-xs font-semibold text-foreground">{{
-                            item.name
-                        }}</span>
-                        <StatusBadge
-                            :status="
-                                item.is_saleable
-                                    ? 'active'
-                                    : 'under_development'
-                            "
-                            :label="item.is_saleable ? 'Good' : 'Cracked'"
-                        />
-                    </div>
-                    <p class="mt-2 text-lg font-bold text-foreground">
-                        {{ item.crates.toLocaleString() }} crates
-                    </p>
-                    <p class="text-xs text-muted-foreground">
-                        + {{ item.loose_eggs }} loose ({{
-                            item.total_eggs.toLocaleString()
-                        }}
-                        eggs)
-                    </p>
-                </div>
-            </div>
-        </SectionCard>
+        <div class="grid gap-4 sm:grid-cols-3">
+            <StatCard
+                label="Fresh Eggs in Store"
+                :value="`${stockSummary.fresh_crates.toLocaleString()} crates`"
+                :hint="`+ ${stockSummary.fresh_loose} pcs (${stockSummary.fresh_eggs.toLocaleString()} eggs)`"
+                :icon="Egg"
+                tone="emerald"
+            />
+            <StatCard
+                label="Cracked / Damaged in Store"
+                :value="`${stockSummary.cracked_crates.toLocaleString()} crates`"
+                :hint="`+ ${stockSummary.cracked_loose} pcs (${stockSummary.cracked_eggs.toLocaleString()} eggs)`"
+                :icon="AlertTriangle"
+                tone="amber"
+            />
+            <StatCard
+                label="Collected Today"
+                :value="`${stockSummary.today_crates.toLocaleString()} crates`"
+                :hint="`+ ${stockSummary.today_loose} pcs (${stockSummary.today_eggs.toLocaleString()} eggs)`"
+                :icon="ClipboardCheck"
+                tone="slate"
+            />
+        </div>
 
         <DataTable
             :columns="columns"
@@ -214,40 +203,36 @@ function submitWriteOff(): void {
                             {{ farm.name }}
                         </option>
                     </select>
-                    <select
-                        v-model="gradeId"
-                        aria-label="Filter by egg size"
-                        class="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus:border-ring"
-                        @change="applyFilters"
-                    >
-                        <option value="">All Egg Sizes</option>
-                        <option
-                            v-for="g in grades"
-                            :key="g.id"
-                            :value="String(g.id)"
-                        >
-                            {{ g.name }}
-                        </option>
-                    </select>
                 </div>
             </template>
 
-            <template #cell-grade_name="{ row }">
-                <StatusBadge
-                    :status="row.is_saleable ? 'active' : 'under_development'"
-                    :label="row.grade_name"
-                />
-            </template>
-
-            <template #cell-crates="{ row }">
-                <span class="font-semibold text-foreground"
-                    >{{ row.crates }} crates</span
-                >
+            <template #cell-fresh_crates="{ row }">
+                <span class="font-semibold text-foreground">
+                    {{ row.fresh_crates.toLocaleString() }} crates
+                </span>
                 <span
-                    v-if="row.loose_eggs > 0"
+                    v-if="row.fresh_loose > 0"
                     class="text-xs text-muted-foreground"
                 >
-                    + {{ row.loose_eggs }}
+                    + {{ row.fresh_loose }}
+                </span>
+            </template>
+
+            <template #cell-cracked_eggs="{ row }">
+                <span
+                    :class="
+                        row.cracked_eggs > 0
+                            ? 'font-medium text-amber-700 dark:text-amber-400'
+                            : 'text-muted-foreground'
+                    "
+                >
+                    {{ row.cracked_eggs.toLocaleString() }}
+                </span>
+            </template>
+
+            <template #cell-total_eggs="{ row }">
+                <span class="font-medium text-foreground">
+                    {{ row.total_eggs.toLocaleString() }}
                 </span>
             </template>
         </DataTable>
@@ -255,9 +240,9 @@ function submitWriteOff(): void {
         <Dialog v-model:open="writeOffOpen">
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle
-                        >Record Store Breakage / Correction</DialogTitle
-                    >
+                    <DialogTitle>
+                        Record Store Breakage / Correction
+                    </DialogTitle>
                     <DialogDescription>
                         Remove eggs broken in the egg store or fix a store count
                         mistake.
@@ -284,7 +269,7 @@ function submitWriteOff(): void {
                             </select>
                         </div>
                         <div class="space-y-2">
-                            <Label for="wo_grade">Egg Size</Label>
+                            <Label for="wo_grade">Egg Type</Label>
                             <select
                                 id="wo_grade"
                                 v-model="writeOffForm.egg_grade_id"
@@ -336,7 +321,7 @@ function submitWriteOff(): void {
                             <InputError :message="writeOffForm.errors.crates" />
                         </div>
                         <div class="space-y-2">
-                            <Label for="wo_loose">Loose Eggs</Label>
+                            <Label for="wo_loose">Pieces (Single Eggs)</Label>
                             <Input
                                 id="wo_loose"
                                 v-model.number="writeOffForm.loose_eggs"
@@ -347,10 +332,9 @@ function submitWriteOff(): void {
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="wo_reason"
-                            >Reason
-                            <span class="text-destructive">*</span></Label
-                        >
+                        <Label for="wo_reason">
+                            Reason <span class="text-destructive">*</span>
+                        </Label>
                         <Input
                             id="wo_reason"
                             v-model="writeOffForm.reason"
@@ -365,13 +349,15 @@ function submitWriteOff(): void {
                             type="button"
                             variant="outline"
                             @click="writeOffOpen = false"
-                            >Cancel</Button
                         >
+                            Cancel
+                        </Button>
                         <Button
                             type="submit"
                             :disabled="writeOffForm.processing"
-                            >Save Change</Button
                         >
+                            Save Change
+                        </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

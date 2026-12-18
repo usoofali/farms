@@ -176,8 +176,12 @@ function resetFilters(): void {
             </template>
 
             <template #cell-reason="{ row }">
-                <div class="max-w-xs space-y-1 text-xs">
-                    <p v-if="row.reason" class="font-medium text-foreground">
+                <div class="max-w-[240px] space-y-1 text-xs">
+                    <p
+                        v-if="row.reason"
+                        class="truncate font-medium text-foreground"
+                        :title="row.reason"
+                    >
                         {{ row.reason }}
                     </p>
                     <p

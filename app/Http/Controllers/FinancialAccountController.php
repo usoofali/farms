@@ -35,8 +35,12 @@ class FinancialAccountController extends Controller
 
         $accounts = FinancialAccount::query()
             ->with('farm:id,code,name')
-            ->where(static function ($q) use ($accessibleFarmIds): void {
-                $q->whereNull('farm_id')->orWhereIn('farm_id', $accessibleFarmIds);
+            ->where(static function ($q) use ($accessibleFarmIds, $user): void {
+                if ($user->hasAllFarmsAccess()) {
+                    $q->whereNull('farm_id')->orWhereIn('farm_id', $accessibleFarmIds);
+                } else {
+                    $q->whereIn('farm_id', $accessibleFarmIds);
+                }
             })
             ->orderBy('type')
             ->orderBy('name')
@@ -123,7 +127,9 @@ class FinancialAccountController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        if (! empty($validated['farm_id']) && ! in_array((int) $validated['farm_id'], $user->accessibleFarmIds(), true)) {
+        if (empty($validated['farm_id'])) {
+            abort_unless($user->hasAllFarmsAccess(), 403, 'You do not have access to create company-wide accounts.');
+        } elseif (! in_array((int) $validated['farm_id'], $user->accessibleFarmIds(), true)) {
             abort(403, 'You do not have access to this farm.');
         }
 
@@ -173,7 +179,9 @@ class FinancialAccountController extends Controller
 
         /** @var FinancialAccount $account */
         $account = FinancialAccount::query()->findOrFail((int) $validated['financial_account_id']);
-        if ($account->farm_id !== null && ! in_array($account->farm_id, $user->accessibleFarmIds(), true)) {
+        if ($account->farm_id === null) {
+            abort_unless($user->hasAllFarmsAccess(), 403, 'You do not have access to company-wide accounts.');
+        } elseif (! in_array($account->farm_id, $user->accessibleFarmIds(), true)) {
             abort(403, 'You do not have access to this farm account.');
         }
 
@@ -196,7 +204,8 @@ class FinancialAccountController extends Controller
         $to = FinancialAccount::query()->findOrFail((int) $validated['to_account_id']);
 
         if (
-            ($from->farm_id !== null && ! in_array($from->farm_id, $user->accessibleFarmIds(), true))
+            ($from->farm_id === null && ! $user->hasAllFarmsAccess())
+            || ($from->farm_id !== null && ! in_array($from->farm_id, $user->accessibleFarmIds(), true))
             || ($to->farm_id !== null && ! in_array($to->farm_id, $user->accessibleFarmIds(), true))
         ) {
             abort(403, 'You do not have access to one of the selected accounts.');

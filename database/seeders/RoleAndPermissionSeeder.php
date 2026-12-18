@@ -41,6 +41,7 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::BatchesView->value,
                 PermissionName::MortalityView->value,
                 PermissionName::InventoryView->value,
+                PermissionName::SuppliersView->value,
                 PermissionName::ProcurementsView->value,
                 PermissionName::VaccinationsView->value,
                 PermissionName::HealthView->value,
@@ -49,9 +50,12 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::CustomersView->value,
                 PermissionName::SalesView->value,
                 PermissionName::ExpensesView->value,
+                PermissionName::AccountsView->value,
                 PermissionName::AlertsView->value,
+                PermissionName::AlertsAcknowledge->value,
                 PermissionName::AlertsManage->value,
                 PermissionName::ReportsView->value,
+                PermissionName::ReportsViewFinancial->value,
                 PermissionName::ReportsExport->value,
             ],
             UserRole::FarmManager->value => [
@@ -72,13 +76,16 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::MortalityCreate->value,
                 PermissionName::MortalityDispose->value,
                 PermissionName::InventoryView->value,
+                PermissionName::InventoryManageItems->value,
                 PermissionName::InventoryReceive->value,
                 PermissionName::InventoryIssue->value,
                 PermissionName::InventoryTransfer->value,
                 PermissionName::InventoryAdjust->value,
+                PermissionName::SuppliersView->value,
                 PermissionName::SuppliersManage->value,
                 PermissionName::ProcurementsView->value,
                 PermissionName::ProcurementsCreate->value,
+                PermissionName::ProcurementsPayment->value,
                 PermissionName::VaccinationsView->value,
                 PermissionName::VaccinationsCreate->value,
                 PermissionName::VaccinationsComplete->value,
@@ -86,7 +93,6 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::HealthCreate->value,
                 PermissionName::DailyLogCreate->value,
                 PermissionName::EggsView->value,
-                PermissionName::EggsCreate->value,
                 PermissionName::EggsCorrect->value,
                 PermissionName::BookingsView->value,
                 PermissionName::BookingsCreate->value,
@@ -102,9 +108,14 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::SalesReturn->value,
                 PermissionName::ExpensesView->value,
                 PermissionName::ExpensesCreate->value,
+                PermissionName::AccountsView->value,
+                PermissionName::AccountsManage->value,
+                PermissionName::AccountsTransact->value,
                 PermissionName::AlertsView->value,
+                PermissionName::AlertsAcknowledge->value,
                 PermissionName::AlertsManage->value,
                 PermissionName::ReportsView->value,
+                PermissionName::ReportsViewFinancial->value,
                 PermissionName::ReportsExport->value,
             ],
             UserRole::FarmSupervisor->value => [
@@ -125,9 +136,9 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::HealthCreate->value,
                 PermissionName::DailyLogCreate->value,
                 PermissionName::EggsView->value,
-                PermissionName::EggsCreate->value,
                 PermissionName::BookingsView->value,
                 PermissionName::AlertsView->value,
+                PermissionName::AlertsAcknowledge->value,
                 PermissionName::ReportsView->value,
             ],
             UserRole::FarmWorker->value => [
@@ -144,19 +155,21 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::HealthCreate->value,
                 PermissionName::DailyLogCreate->value,
                 PermissionName::EggsView->value,
-                PermissionName::EggsCreate->value,
                 PermissionName::AlertsView->value,
             ],
             UserRole::InventoryOfficer->value => [
                 PermissionName::FarmsView->value,
                 PermissionName::PensView->value,
                 PermissionName::InventoryView->value,
+                PermissionName::InventoryManageItems->value,
                 PermissionName::InventoryReceive->value,
                 PermissionName::InventoryIssue->value,
                 PermissionName::InventoryTransfer->value,
+                PermissionName::SuppliersView->value,
                 PermissionName::SuppliersManage->value,
                 PermissionName::ProcurementsView->value,
                 PermissionName::ProcurementsCreate->value,
+                PermissionName::ProcurementsPayment->value,
                 PermissionName::EggsView->value,
                 PermissionName::AlertsView->value,
                 PermissionName::ReportsView->value,
@@ -174,7 +187,11 @@ class RoleAndPermissionSeeder extends Seeder
                 PermissionName::SalesPayment->value,
                 PermissionName::ExpensesView->value,
                 PermissionName::ExpensesCreate->value,
+                PermissionName::AccountsView->value,
+                PermissionName::AccountsManage->value,
+                PermissionName::AccountsTransact->value,
                 PermissionName::ReportsView->value,
+                PermissionName::ReportsViewFinancial->value,
                 PermissionName::ReportsExport->value,
             ],
         ];
@@ -183,5 +200,15 @@ class RoleAndPermissionSeeder extends Seeder
             $role = Role::findOrCreate($roleName, 'web');
             $role->syncPermissions($permissions);
         }
+
+        Permission::query()
+            ->where('guard_name', 'web')
+            ->whereNotIn('name', array_map(
+                static fn (PermissionName $permission): string => $permission->value,
+                PermissionName::cases(),
+            ))
+            ->delete();
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

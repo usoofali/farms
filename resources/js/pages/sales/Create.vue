@@ -73,6 +73,14 @@ defineOptions({
 const today = new Date().toISOString().slice(0, 10);
 const defaultGrade = props.grades[0];
 
+function eggLineDescription(gradeName: string, unit: string): string {
+    const base = gradeName.toLowerCase().includes('egg')
+        ? gradeName
+        : `${gradeName} Eggs`;
+
+    return unit === 'piece' ? `${base} (Pieces)` : `${base} (Crate)`;
+}
+
 const form = useForm({
     farm_id: props.defaultFarmId
         ? String(props.defaultFarmId)
@@ -94,7 +102,7 @@ const form = useForm({
             egg_grade_id: defaultGrade ? String(defaultGrade.id) : '',
             poultry_batch_id: '',
             description: defaultGrade
-                ? `${defaultGrade.name} Eggs (Crate)`
+                ? eggLineDescription(defaultGrade.name, 'crate')
                 : 'Eggs',
             unit: 'crate',
             quantity: '1',
@@ -171,7 +179,7 @@ function addLine(): void {
         egg_grade_id: defaultGrade ? String(defaultGrade.id) : '',
         poultry_batch_id: '',
         description: defaultGrade
-            ? `${defaultGrade.name} Eggs (Crate)`
+            ? eggLineDescription(defaultGrade.name, 'crate')
             : 'Eggs',
         unit: 'crate',
         quantity: '1',
@@ -194,11 +202,10 @@ function onGradeOrUnitChange(idx: number): void {
     if (!grade) {
         return;
     }
+    line.description = eggLineDescription(grade.name, line.unit);
     if (line.unit === 'piece') {
-        line.description = `${grade.name} Eggs (Pieces)`;
         line.unit_price = grade.default_piece_price;
     } else {
-        line.description = `${grade.name} Eggs (Crate)`;
         line.unit_price = grade.default_crate_price;
     }
 }
@@ -206,6 +213,9 @@ function onGradeOrUnitChange(idx: number): void {
 function onProductTypeChange(idx: number): void {
     const line = form.items[idx];
     if (line.product_type === 'eggs') {
+        if (!line.egg_grade_id && defaultGrade) {
+            line.egg_grade_id = String(defaultGrade.id);
+        }
         line.unit = 'crate';
         onGradeOrUnitChange(idx);
     } else if (line.product_type === 'spent_layers') {
@@ -385,7 +395,7 @@ function formatMoney(amount: number): string {
                                     v-if="line.product_type === 'eggs'"
                                     class="sm:col-span-3"
                                 >
-                                    <Label class="text-xs">Egg Size</Label>
+                                    <Label class="text-xs">Egg Type</Label>
                                     <select
                                         v-model="line.egg_grade_id"
                                         class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"

@@ -6,6 +6,7 @@ use App\Enums\PermissionName;
 use App\Enums\UserRole;
 use App\Http\Requests\RoleStoreRequest;
 use App\Http\Requests\RoleUpdateRequest;
+use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,10 @@ class RoleManagementController extends Controller
 
     public function store(RoleStoreRequest $request, AuditLogger $auditLogger): RedirectResponse
     {
+        /** @var User $actor */
+        $actor = $request->user();
         $validated = $request->validated();
+        $this->authorizeGrantedPermissions($actor, $validated['permissions']);
 
         $role = DB::transaction(function () use ($validated, $auditLogger): Role {
             /** @var Role $role */
@@ -98,13 +102,25 @@ class RoleManagementController extends Controller
 
     public function update(RoleUpdateRequest $request, Role $role, AuditLogger $auditLogger): RedirectResponse
     {
+        /** @var User $actor */
+        $actor = $request->user();
         $validated = $request->validated();
 
-        if ($role->name === UserRole::SystemAdmin->value && $validated['name'] !== UserRole::SystemAdmin->value) {
-            return back()->withErrors([
-                'name' => 'The core system-admin role cannot be renamed.',
-            ]);
+        if ($role->name === UserRole::SystemAdmin->value) {
+            if (! $actor->hasRole(UserRole::SystemAdmin->value)) {
+                abort(403, 'Only a System Admin can update the system-admin role.');
+            }
+
+            if ($validated['name'] !== UserRole::SystemAdmin->value) {
+                return back()->withErrors([
+                    'name' => 'The core system-admin role cannot be renamed.',
+                ]);
+            }
+
+            return back()->with('error', 'The core system-admin role permissions are locked.');
         }
+
+        $this->authorizeGrantedPermissions($actor, $validated['permissions']);
 
         DB::transaction(function () use ($validated, $role, $auditLogger): void {
             $oldName = $role->name;
@@ -162,5 +178,19 @@ class RoleManagementController extends Controller
         return redirect()
             ->route('admin.roles.index')
             ->with('success', "Role \"{$name}\" deleted.");
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    private function authorizeGrantedPermissions(User $actor, array $permissions): void
+    {
+        if ($actor->hasRole(UserRole::SystemAdmin->value)) {
+            return;
+        }
+
+        foreach ($permissions as $permission) {
+            abort_unless($actor->can($permission), 403, 'You cannot grant permissions you do not hold.');
+        }
     }
 }

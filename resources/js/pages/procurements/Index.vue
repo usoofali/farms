@@ -432,7 +432,9 @@ function formatMoney(amount: number): string {
 
                 <template #cell-actions="{ row }">
                     <Button
-                        v-if="can('procurements.create') && row.balance_due > 0"
+                        v-if="
+                            can('procurements.payment') && row.balance_due > 0
+                        "
                         variant="outline"
                         size="sm"
                         @click="openPaymentModal(row)"

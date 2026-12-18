@@ -36,7 +36,7 @@ test('walk-in sales cannot sell crates reserved for bookings unless user overrid
     $manager->assignRole(UserRole::FarmManager->value);
     $manager->farms()->attach($farm->id, ['is_primary' => true]);
 
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
 
     // 25 crates (750 eggs) in store
     EggStockMovement::query()->create([
@@ -114,7 +114,7 @@ test('sales support partial payments returns with resaleable restock and pdf inv
     $manager->assignRole(UserRole::FarmManager->value);
     $manager->farms()->attach($farm->id, ['is_primary' => true]);
 
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
 
     EggStockMovement::query()->create([
         'farm_id' => $farm->id,

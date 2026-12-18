@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
+use App\Enums\UserRole;
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
 use App\Models\Farm;
@@ -84,7 +85,10 @@ class UserManagementController extends Controller
 
     public function store(UserStoreRequest $request, AuditLogger $auditLogger): RedirectResponse
     {
+        /** @var User $actor */
+        $actor = $request->user();
         $validated = $request->validated();
+        $this->authorizeAssignedPrivileges($actor, $validated['roles'], $validated['permissions'] ?? []);
 
         $createdUser = DB::transaction(function () use ($validated, $auditLogger): User {
             /** @var User $user */
@@ -153,7 +157,15 @@ class UserManagementController extends Controller
 
     public function update(UserUpdateRequest $request, User $user, AuditLogger $auditLogger): RedirectResponse
     {
+        /** @var User $actor */
+        $actor = $request->user();
         $validated = $request->validated();
+
+        if ($actor->id === $user->id && array_key_exists('is_active', $validated) && ! (bool) $validated['is_active']) {
+            return back()->with('error', 'You cannot deactivate your own account.');
+        }
+
+        $this->authorizeAssignedPrivileges($actor, $validated['roles'], $validated['permissions'] ?? []);
 
         DB::transaction(function () use ($validated, $user, $auditLogger): void {
             $oldSnapshot = [
@@ -261,5 +273,24 @@ class UserManagementController extends Controller
         }
 
         $user->farms()->sync($syncData);
+    }
+
+    /**
+     * @param  list<string>  $roles
+     * @param  list<string>  $permissions
+     */
+    private function authorizeAssignedPrivileges(User $actor, array $roles, array $permissions): void
+    {
+        if ($actor->hasRole(UserRole::SystemAdmin->value)) {
+            return;
+        }
+
+        if (in_array(UserRole::SystemAdmin->value, $roles, true)) {
+            abort(403, 'Only a System Admin can assign the system-admin role.');
+        }
+
+        foreach ($permissions as $permission) {
+            abort_unless($actor->can($permission), 403, 'You cannot assign permissions you do not hold.');
+        }
     }
 }

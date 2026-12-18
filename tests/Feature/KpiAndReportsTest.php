@@ -54,7 +54,7 @@ test('kpi service separates culling from natural deaths computes estimated vs me
         'reason' => 'Non-layer culling',
     ], $manager);
 
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
     EggProduction::query()->create([
         'farm_id' => $farm->id,
         'pen_id' => $pen->id,

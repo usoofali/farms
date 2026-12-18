@@ -10,6 +10,7 @@ export type DataTableColumn = {
     key: string;
     label: string;
     align?: 'left' | 'right' | 'center';
+    wrap?: boolean;
     class?: string;
 };
 
@@ -70,7 +71,7 @@ function cleanLabel(label: string): string {
                         <th
                             v-for="col in columns"
                             :key="col.key"
-                            class="px-4 py-3.5 sm:px-6"
+                            class="px-4 py-3.5 whitespace-nowrap sm:px-6"
                             :class="[
                                 col.align === 'right'
                                     ? 'text-right'
@@ -95,6 +96,9 @@ function cleanLabel(label: string): string {
                             :key="col.key"
                             class="px-4 py-3.5 align-middle sm:px-6"
                             :class="[
+                                col.wrap
+                                    ? 'max-w-[260px] min-w-[180px] whitespace-normal'
+                                    : 'whitespace-nowrap',
                                 col.align === 'right'
                                     ? 'text-right'
                                     : col.align === 'center'

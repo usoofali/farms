@@ -46,7 +46,7 @@ test('booking simulator accounts for stock existing commitments and rolling dail
         ->where('poultry_batch_id', $batch->id)
         ->firstOrFail();
 
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
 
     // Daily production over last 2 days: 100 crates/day (3000 eggs/day)
     EggProduction::query()->create([
@@ -120,7 +120,7 @@ test('fifo booking can be reordered partially fulfilled with deposit credit and 
     $manager->assignRole(UserRole::FarmManager->value);
     $manager->farms()->attach($farm->id, ['is_primary' => true]);
 
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
 
     // Stock: 60 crates (1800 eggs)
     EggStockMovement::query()->create([

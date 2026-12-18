@@ -125,6 +125,7 @@ const statusFilter = ref(props.filters.status);
 
 const ruleModalOpen = ref(false);
 const activeRule = ref<RuleRow | null>(null);
+const detailAlert = ref<AlertRow | null>(null);
 
 const ruleForm = useForm({
     name: '',
@@ -318,18 +319,14 @@ function formatCriteriaLabel(key: string): string {
                 </template>
 
                 <template #cell-title="{ row }">
-                    <div class="font-medium text-foreground">
-                        {{ row.title }}
-                    </div>
-                    <div class="text-xs text-muted-foreground">
-                        {{ row.message }}
-                    </div>
-                    <div
-                        v-if="row.resolution_notes"
-                        class="mt-1 text-xs text-emerald-700 dark:text-emerald-300"
+                    <button
+                        type="button"
+                        class="max-w-[240px] truncate text-left font-medium text-foreground hover:text-primary hover:underline"
+                        :title="row.title"
+                        @click="detailAlert = row"
                     >
-                        Action taken: {{ row.resolution_notes }}
-                    </div>
+                        {{ row.title }}
+                    </button>
                 </template>
 
                 <template #cell-status="{ row }">
@@ -342,7 +339,17 @@ function formatCriteriaLabel(key: string): string {
                 <template #cell-actions="{ row }">
                     <div class="flex justify-end gap-2">
                         <Button
-                            v-if="row.status === 'open'"
+                            size="sm"
+                            variant="ghost"
+                            @click="detailAlert = row"
+                        >
+                            Details
+                        </Button>
+                        <Button
+                            v-if="
+                                can('alerts.acknowledge') &&
+                                row.status === 'open'
+                            "
                             size="sm"
                             variant="outline"
                             @click="markSeen(row)"
@@ -456,6 +463,80 @@ function formatCriteriaLabel(key: string): string {
                 </div>
             </SectionCard>
         </PageContainer>
+
+        <Dialog
+            :open="detailAlert !== null"
+            @update:open="(val) => !val && (detailAlert = null)"
+        >
+            <DialogContent class="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>{{ detailAlert?.title }}</DialogTitle>
+                    <DialogDescription>
+                        {{ detailAlert?.farm_name }} •
+                        {{ detailAlert?.triggered_at }}
+                    </DialogDescription>
+                </DialogHeader>
+                <div v-if="detailAlert" class="space-y-4 text-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                            :status="detailAlert.severity"
+                            :label="detailAlert.severity_label"
+                        />
+                        <StatusBadge
+                            :status="detailAlert.status"
+                            :label="detailAlert.status_label"
+                        />
+                        <span class="text-xs text-muted-foreground">
+                            {{ detailAlert.alert_type_label }}
+                        </span>
+                    </div>
+
+                    <div
+                        class="rounded-lg border border-border/80 bg-muted/20 p-3 text-sm leading-relaxed text-foreground"
+                    >
+                        {{ detailAlert.message }}
+                    </div>
+
+                    <div
+                        v-if="
+                            detailAlert.acknowledged_by ||
+                            detailAlert.resolved_by
+                        "
+                        class="space-y-1 text-xs text-muted-foreground"
+                    >
+                        <div v-if="detailAlert.acknowledged_by">
+                            Seen by:
+                            <strong class="text-foreground">{{
+                                detailAlert.acknowledged_by
+                            }}</strong>
+                        </div>
+                        <div v-if="detailAlert.resolved_by">
+                            Resolved by:
+                            <strong class="text-foreground">{{
+                                detailAlert.resolved_by
+                            }}</strong>
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="detailAlert.resolution_notes"
+                        class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200"
+                    >
+                        <div class="font-semibold">Action Taken</div>
+                        <p class="mt-0.5">{{ detailAlert.resolution_notes }}</p>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="detailAlert = null"
+                    >
+                        Close
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <Dialog v-model:open="ruleModalOpen">
             <DialogContent class="sm:max-w-md">

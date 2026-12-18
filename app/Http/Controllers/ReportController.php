@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Models\Farm;
 use App\Models\User;
 use App\Services\KpiCalculationService;
@@ -29,11 +30,27 @@ class ReportController extends Controller
             : $accessibleFarmIds;
 
         $reportType = (string) $request->string('type', 'egg_production');
+        $this->authorizeReportType($user, $reportType);
+
         $from = (string) $request->string('from', now()->subDays(29)->toDateString());
         $to = (string) $request->string('to', now()->toDateString());
 
         $report = $exportService->buildReport($reportType, $scopedFarmIds, $from, $to);
         $kpi = $kpiService->farmSummary($scopedFarmIds, 30);
+
+        $reportTypes = [
+            ['value' => 'daily_pen_summary', 'label' => 'Daily Pen Summary'],
+            ['value' => 'weekly_pen_summary', 'label' => 'Weekly Pen Summary'],
+            ['value' => 'monthly_pen_summary', 'label' => 'Monthly Pen Summary'],
+            ['value' => 'egg_production', 'label' => 'Egg Production'],
+            ['value' => 'flock_mortality', 'label' => 'Bird Deaths & Culling'],
+            ['value' => 'inventory_stock', 'label' => 'Current Store Stock'],
+        ];
+
+        if ($user->can(PermissionName::ReportsViewFinancial->value)) {
+            $reportTypes[] = ['value' => 'sales_receivables', 'label' => 'Sales & Owed Balances'];
+            $reportTypes[] = ['value' => 'income_expenditure', 'label' => 'Money In vs Money Out'];
+        }
 
         return Inertia::render('reports/Index', [
             'report' => $report,
@@ -48,13 +65,7 @@ class ReportController extends Controller
                 ->whereIn('id', $accessibleFarmIds)
                 ->orderBy('name')
                 ->get(['id', 'code', 'name']),
-            'reportTypes' => [
-                ['value' => 'egg_production', 'label' => 'Egg Production'],
-                ['value' => 'flock_mortality', 'label' => 'Bird Deaths & Culling'],
-                ['value' => 'sales_receivables', 'label' => 'Sales & Owed Balances'],
-                ['value' => 'income_expenditure', 'label' => 'Money In vs Money Out'],
-                ['value' => 'inventory_stock', 'label' => 'Current Store Stock'],
-            ],
+            'reportTypes' => $reportTypes,
         ]);
     }
 
@@ -69,6 +80,8 @@ class ReportController extends Controller
             : $accessibleFarmIds;
 
         $reportType = (string) $request->string('type', 'egg_production');
+        $this->authorizeReportType($user, $reportType);
+
         $from = (string) $request->string('from', now()->subDays(29)->toDateString());
         $to = (string) $request->string('to', now()->toDateString());
 
@@ -86,9 +99,18 @@ class ReportController extends Controller
             : $accessibleFarmIds;
 
         $reportType = (string) $request->string('type', 'egg_production');
+        $this->authorizeReportType($user, $reportType);
+
         $from = (string) $request->string('from', now()->subDays(29)->toDateString());
         $to = (string) $request->string('to', now()->toDateString());
 
         return $exportService->downloadPdf($reportType, $scopedFarmIds, $from, $to);
+    }
+
+    private function authorizeReportType(User $user, string $reportType): void
+    {
+        if (in_array($reportType, ['sales_receivables', 'income_expenditure'], true)) {
+            abort_unless($user->can(PermissionName::ReportsViewFinancial->value), 403, 'You do not have permission to view financial reports.');
+        }
     }
 }

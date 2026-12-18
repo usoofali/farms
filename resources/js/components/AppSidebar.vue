@@ -205,7 +205,7 @@ const salesFinanceItems = computed<NavItem[]>(() => {
         });
     }
 
-    if (can('suppliers.manage')) {
+    if (can('suppliers.view')) {
         items.push({
             title: 'Suppliers',
             href: suppliersRoutes.index(),
@@ -230,6 +230,9 @@ const salesFinanceItems = computed<NavItem[]>(() => {
             icon: Wallet,
             iconColor: 'text-rose-300',
         });
+    }
+
+    if (can('accounts.view')) {
         items.push({
             title: 'Cash & Bank',
             href: financeRoutes.accounts.index(),

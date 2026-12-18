@@ -103,7 +103,7 @@ test('egg booking reserved override inter-farm transfer shortage and high mortal
     $ankaManager->assignRole(UserRole::FarmManager->value);
     $ankaManager->farms()->attach($anka->id, ['is_primary' => true]);
 
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
     EggStockMovement::query()->create([
         'farm_id' => $gusau->id,
         'egg_grade_id' => $large->id,

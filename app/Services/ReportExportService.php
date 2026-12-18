@@ -16,6 +16,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportExportService
 {
+    public function __construct(
+        private DailyPenSummaryService $dailyPenSummary,
+    ) {}
+
     /**
      * Build a structured operational or financial report scoped to accessible farms and dates.
      *
@@ -32,6 +36,9 @@ class ReportExportService
     public function buildReport(string $reportType, array $farmIds, string $from, string $to): array
     {
         return match ($reportType) {
+            'daily_pen_summary' => $this->buildDailyPenSummaryReport($farmIds, $from, $to),
+            'weekly_pen_summary' => $this->buildGroupedPenSummaryReport($farmIds, $from, $to, 'weekly'),
+            'monthly_pen_summary' => $this->buildGroupedPenSummaryReport($farmIds, $from, $to, 'monthly'),
             'flock_mortality' => $this->buildMortalityReport($farmIds, $from, $to),
             'sales_receivables' => $this->buildSalesReport($farmIds, $from, $to),
             'income_expenditure' => $this->buildIncomeExpenditureReport($farmIds, $from, $to),
@@ -105,34 +112,207 @@ class ReportExportService
      * @param  list<int>  $farmIds
      * @return array{type: string, title: string, subtitle: string, columns: list<string>, rows: list<list<string>>, totals: array<string, string>}
      */
+    private function buildDailyPenSummaryReport(array $farmIds, string $from, string $to): array
+    {
+        $summary = $this->dailyPenSummary->forDateRange($farmIds, $from, $to);
+        $rows = [];
+
+        foreach ($summary['rows'] as $row) {
+            $cratesText = $row['loose_eggs'] > 0
+                ? "{$row['crates_whole']} cr + {$row['loose_eggs']} ({$row['total_eggs']})"
+                : "{$row['crates_whole']} cr ({$row['total_eggs']})";
+
+            $feedText = $row['feed_bags'] > 0
+                ? rtrim(rtrim(number_format($row['feed_bags'], 2, '.', ''), '0'), '.')
+                : '0';
+
+            $deadText = $row['culled'] > 0
+                ? "{$row['mortality_count']} ({$row['natural_dead']}d/{$row['culled']}c)"
+                : (string) $row['mortality_count'];
+
+            $rows[] = [
+                $row['date'],
+                $row['pen_name'],
+                $row['age_label'],
+                $row['farm_name'],
+                $cratesText,
+                number_format($row['production_pct'], 1).'%',
+                $feedText,
+                number_format($row['opening_birds']),
+                $deadText,
+                number_format($row['remaining_birds']),
+                $row['drugs'] !== '' ? $row['drugs'] : 'None',
+            ];
+        }
+
+        $totals = $summary['totals'];
+        $totalFeedBagsText = $totals['feed_bags'] > 0
+            ? rtrim(rtrim(number_format($totals['feed_bags'], 2, '.', ''), '0'), '.')
+            : '0';
+
+        return [
+            'type' => 'daily_pen_summary',
+            'title' => 'Daily Pen Summary Report',
+            'subtitle' => $from === $to ? "Date: {$from}" : "From {$from} to {$to}",
+            'columns' => [
+                'Date',
+                'Pen',
+                'Age',
+                'Farm',
+                'Crates (Eggs)',
+                'Prod. %',
+                'Feed (Bags)',
+                'Total Birds',
+                'Dead',
+                'Birds Left',
+                'Drugs Taken',
+            ],
+            'rows' => $rows,
+            'totals' => [
+                'Total Eggs Collected' => number_format($totals['total_eggs']).' ('.number_format($totals['crates_decimal'], 1).' crates)',
+                'Production %' => number_format($totals['avg_production_pct'], 1).'%',
+                'Total Feed Given' => $totalFeedBagsText.' bags ('.number_format($totals['feed_kg'], 1).' kg)',
+                'Total Dead (Mortality)' => number_format($totals['mortality_count']),
+                'Current Live Birds' => number_format($totals['current_remaining_birds']),
+                'Feed Store Balance' => number_format($totals['feed_balance_bags'], 1).' bags',
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<int>  $farmIds
+     * @return array{type: string, title: string, subtitle: string, columns: list<string>, rows: list<list<string>>, totals: array<string, string>}
+     */
+    private function buildGroupedPenSummaryReport(array $farmIds, string $from, string $to, string $period): array
+    {
+        $isWeekly = $period === 'weekly';
+        $summary = $this->dailyPenSummary->forGroupedDateRange($farmIds, $from, $to, $period);
+        $rows = [];
+
+        foreach ($summary['rows'] as $row) {
+            $cratesText = $row['loose_eggs'] > 0
+                ? "{$row['crates_whole']} cr + {$row['loose_eggs']} ({$row['total_eggs']})"
+                : "{$row['crates_whole']} cr ({$row['total_eggs']})";
+
+            $feedText = $row['feed_bags'] > 0
+                ? rtrim(rtrim(number_format($row['feed_bags'], 2, '.', ''), '0'), '.')
+                : '0';
+
+            $deadText = $row['culled'] > 0
+                ? "{$row['mortality_count']} ({$row['natural_dead']}d/{$row['culled']}c)"
+                : (string) $row['mortality_count'];
+
+            $rows[] = [
+                $row['date'],
+                $row['pen_name'],
+                $row['age_label'],
+                $row['farm_name'],
+                $cratesText,
+                number_format($row['production_pct'], 1).'%',
+                $feedText,
+                number_format($row['opening_birds']),
+                $deadText,
+                number_format($row['remaining_birds']),
+                $row['drugs'] !== '' ? $row['drugs'] : 'None',
+            ];
+        }
+
+        $totals = $summary['totals'];
+        $totalFeedBagsText = $totals['feed_bags'] > 0
+            ? rtrim(rtrim(number_format($totals['feed_bags'], 2, '.', ''), '0'), '.')
+            : '0';
+
+        return [
+            'type' => $isWeekly ? 'weekly_pen_summary' : 'monthly_pen_summary',
+            'title' => $isWeekly ? 'Weekly Pen Summary Report' : 'Monthly Pen Summary Report',
+            'subtitle' => ($isWeekly ? 'Calendar weeks (Mon–Sun)' : 'Calendar months')." from {$from} to {$to}",
+            'columns' => [
+                'Period',
+                'Pen',
+                'Age',
+                'Farm',
+                'Crates (Eggs)',
+                'Avg Prod. %',
+                'Feed (Bags)',
+                'Start Birds',
+                'Dead',
+                'Birds Left',
+                'Drugs Taken',
+            ],
+            'rows' => $rows,
+            'totals' => [
+                'Total Eggs Collected' => number_format($totals['total_eggs']).' ('.number_format($totals['crates_decimal'], 1).' crates)',
+                'Avg Production %' => number_format($totals['avg_production_pct'], 1).'%',
+                'Total Feed Given' => $totalFeedBagsText.' bags ('.number_format($totals['feed_kg'], 1).' kg)',
+                'Total Dead (Mortality)' => number_format($totals['mortality_count']),
+                'Current Live Birds' => number_format($totals['current_remaining_birds']),
+                'Feed Store Balance' => number_format($totals['feed_balance_bags'], 1).' bags',
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<int>  $farmIds
+     * @return array{type: string, title: string, subtitle: string, columns: list<string>, rows: list<list<string>>, totals: array<string, string>}
+     */
     private function buildEggProductionReport(array $farmIds, string $from, string $to): array
     {
         $records = $farmIds === [] ? collect() : EggProduction::query()
-            ->with(['farm:id,name', 'pen:id,name', 'batch:id,batch_code', 'grade:id,name,eggs_per_crate'])
+            ->with(['farm:id,name', 'pen:id,name', 'batch:id,batch_code', 'grade:id,name,eggs_per_crate,is_saleable'])
             ->whereIn('farm_id', $farmIds)
             ->whereDate('production_date', '>=', $from)
             ->whereDate('production_date', '<=', $to)
             ->orderByDesc('production_date')
             ->get();
 
-        $rows = [];
+        /** @var array<string, array{date: string, farm: string, pen: string, batch: string, fresh_eggs: int, cracked_eggs: int, total_eggs: int}> $grouped */
+        $grouped = [];
+        $freshTotal = 0;
+        $crackedTotal = 0;
         $totalEggs = 0;
 
         foreach ($records as $record) {
-            $perCrate = max(1, $record->grade->eggs_per_crate);
-            $crates = intdiv($record->quantity_eggs, $perCrate);
-            $loose = $record->quantity_eggs % $perCrate;
+            $dateStr = $record->production_date->toDateString();
+            $key = "{$dateStr}|{$record->farm_id}|{$record->pen_id}|{$record->poultry_batch_id}";
+
+            if (! isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'date' => $dateStr,
+                    'farm' => $record->farm->name,
+                    'pen' => $record->pen->name,
+                    'batch' => $record->batch->batch_code,
+                    'fresh_eggs' => 0,
+                    'cracked_eggs' => 0,
+                    'total_eggs' => 0,
+                ];
+            }
+
+            if ($record->grade->is_saleable) {
+                $grouped[$key]['fresh_eggs'] += $record->quantity_eggs;
+                $freshTotal += $record->quantity_eggs;
+            } else {
+                $grouped[$key]['cracked_eggs'] += $record->quantity_eggs;
+                $crackedTotal += $record->quantity_eggs;
+            }
+
+            $grouped[$key]['total_eggs'] += $record->quantity_eggs;
             $totalEggs += $record->quantity_eggs;
+        }
+
+        $rows = [];
+        foreach ($grouped as $item) {
+            $crates = intdiv($item['fresh_eggs'], 30);
+            $loose = $item['fresh_eggs'] % 30;
 
             $rows[] = [
-                $record->production_date->toDateString(),
-                $record->farm->name,
-                $record->pen->name,
-                $record->batch->batch_code,
-                $record->grade->name,
+                $item['date'],
+                $item['farm'],
+                $item['pen'],
+                $item['batch'],
                 (string) $crates,
                 (string) $loose,
-                (string) $record->quantity_eggs,
+                (string) $item['cracked_eggs'],
+                (string) $item['total_eggs'],
             ];
         }
 
@@ -140,9 +320,11 @@ class ReportExportService
             'type' => 'egg_production',
             'title' => 'Egg Production Report',
             'subtitle' => "From {$from} to {$to}",
-            'columns' => ['Date', 'Farm', 'Pen', 'Batch', 'Egg Size', 'Crates', 'Loose Eggs', 'Total Eggs'],
+            'columns' => ['Date', 'Farm', 'Pen', 'Batch', 'Crates (Fresh)', 'Pieces (Fresh)', 'Cracked Eggs', 'Total Eggs'],
             'rows' => $rows,
             'totals' => [
+                'Fresh Eggs Collected' => number_format($freshTotal),
+                'Cracked Eggs' => number_format($crackedTotal),
                 'Total Eggs Collected' => number_format($totalEggs),
                 'Equivalent 30-Egg Crates' => number_format(round($totalEggs / 30, 1), 1),
             ],

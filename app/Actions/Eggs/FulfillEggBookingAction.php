@@ -73,7 +73,7 @@ class FulfillEggBookingAction
             $eggGradeId = $lockedBooking->egg_grade_id ?? (int) ($data['egg_grade_id'] ?? 0);
             if ($eggGradeId <= 0) {
                 throw ValidationException::withMessages([
-                    'egg_grade_id' => 'Please select the egg size being picked up.',
+                    'egg_grade_id' => 'Please select the egg type being picked up.',
                 ]);
             }
 

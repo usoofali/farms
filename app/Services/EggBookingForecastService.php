@@ -203,11 +203,31 @@ class EggBookingForecastService
             return 0.0;
         }
 
+        $activeSaleableCount = EggGrade::query()
+            ->where('is_active', true)
+            ->where('is_saleable', true)
+            ->count();
+
+        $queryGradeIds = $gradeIds;
+        if ($activeSaleableCount === 1) {
+            /** @var list<int> $allSaleableIds */
+            $allSaleableIds = EggGrade::query()
+                ->where('is_saleable', true)
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all();
+
+            if ($allSaleableIds !== []) {
+                $queryGradeIds = $allSaleableIds;
+            }
+        }
+
         $since = now()->subDays(13)->toDateString();
 
         $rows = EggProduction::query()
             ->whereIn('farm_id', $farmIds)
-            ->whereIn('egg_grade_id', $gradeIds)
+            ->whereIn('egg_grade_id', $queryGradeIds)
             ->whereDate('production_date', '>=', $since)
             ->selectRaw('production_date, SUM(quantity_eggs) as total_eggs')
             ->groupBy('production_date')

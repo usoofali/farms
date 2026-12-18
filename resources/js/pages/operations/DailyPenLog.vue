@@ -167,6 +167,22 @@ const totalEggsCount = computed(() => {
 
 const totalCratesLabel = computed(() => (totalEggsCount.value / 30).toFixed(1));
 
+const freshLine = computed(() => {
+    const freshIds = new Set(
+        props.eggGrades.filter((g) => g.is_saleable).map((g) => g.id),
+    );
+
+    return form.eggs.find((line) => freshIds.has(line.egg_grade_id));
+});
+
+const crackedLine = computed(() => {
+    const crackedIds = new Set(
+        props.eggGrades.filter((g) => !g.is_saleable).map((g) => g.id),
+    );
+
+    return form.eggs.find((line) => crackedIds.has(line.egg_grade_id));
+});
+
 const liveBirdsInGroup = computed(
     () =>
         selectedAllocation.value?.current_population ??
@@ -245,7 +261,7 @@ function submit(): void {
                                 :key="pen.id"
                                 :value="String(pen.id)"
                             >
-                                {{ pen.farm_name }} — {{ pen.name }} ({{
+                                {{ pen.name }} — {{ pen.farm_name }} ({{
                                     pen.current_population.toLocaleString()
                                 }}
                                 birds)
@@ -331,36 +347,31 @@ function submit(): void {
             <!-- 2. EGGS COLLECTED -->
             <SectionCard
                 title="2. Eggs Collected"
-                description="Enter crates (30 eggs each) and loose eggs for each size/grade."
+                description="Enter the total number of eggs collected today (30 eggs per crate). Eggs are not sorted by size."
             >
                 <div class="space-y-3">
                     <div
-                        v-for="(line, idx) in form.eggs"
-                        :key="line.egg_grade_id"
+                        v-if="freshLine"
                         class="grid grid-cols-12 items-center gap-2 rounded-lg border border-border/70 bg-muted/15 p-3"
                     >
                         <div class="col-span-12 sm:col-span-4">
                             <p class="text-sm font-semibold text-foreground">
-                                {{ eggGrades[idx]?.name }}
+                                Fresh Eggs Collected
                             </p>
                             <p class="text-[11px] text-muted-foreground">
-                                {{
-                                    eggGrades[idx]?.is_saleable
-                                        ? 'Good / Saleable'
-                                        : 'Cracked / Damaged'
-                                }}
+                                All good eggs combined (30 per crate)
                             </p>
                         </div>
 
                         <div class="col-span-6 sm:col-span-4">
                             <Label
-                                :for="`crates-${idx}`"
+                                for="fresh-crates"
                                 class="text-[11px] text-muted-foreground"
                                 >Crates</Label
                             >
                             <Input
-                                :id="`crates-${idx}`"
-                                v-model.number="line.crates"
+                                id="fresh-crates"
+                                v-model.number="freshLine.crates"
                                 type="number"
                                 min="0"
                                 placeholder="0"
@@ -369,13 +380,57 @@ function submit(): void {
 
                         <div class="col-span-6 sm:col-span-4">
                             <Label
-                                :for="`loose-${idx}`"
+                                for="fresh-loose"
                                 class="text-[11px] text-muted-foreground"
-                                >Loose Eggs</Label
+                                >Pieces (Single Eggs)</Label
                             >
                             <Input
-                                :id="`loose-${idx}`"
-                                v-model.number="line.loose_eggs"
+                                id="fresh-loose"
+                                v-model.number="freshLine.loose_eggs"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                            />
+                        </div>
+                    </div>
+
+                    <div
+                        v-if="crackedLine"
+                        class="grid grid-cols-12 items-center gap-2 rounded-lg border border-border/70 bg-muted/15 p-3"
+                    >
+                        <div class="col-span-12 sm:col-span-4">
+                            <p class="text-sm font-semibold text-foreground">
+                                Cracked / Damaged Eggs (Optional)
+                            </p>
+                            <p class="text-[11px] text-muted-foreground">
+                                Broken or cracked eggs found during collection
+                            </p>
+                        </div>
+
+                        <div class="col-span-6 sm:col-span-4">
+                            <Label
+                                for="cracked-crates"
+                                class="text-[11px] text-muted-foreground"
+                                >Crates</Label
+                            >
+                            <Input
+                                id="cracked-crates"
+                                v-model.number="crackedLine.crates"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                            />
+                        </div>
+
+                        <div class="col-span-6 sm:col-span-4">
+                            <Label
+                                for="cracked-loose"
+                                class="text-[11px] text-muted-foreground"
+                                >Pieces (Single Eggs)</Label
+                            >
+                            <Input
+                                id="cracked-loose"
+                                v-model.number="crackedLine.loose_eggs"
                                 type="number"
                                 min="0"
                                 placeholder="0"

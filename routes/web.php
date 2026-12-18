@@ -143,10 +143,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('permission:'.PermissionName::InventoryView->value)
         ->name('inventory.index');
     Route::post('inventory/items', [InventoryController::class, 'storeItem'])
-        ->middleware('permission:'.PermissionName::InventoryReceive->value)
+        ->middleware('permission:'.PermissionName::InventoryManageItems->value)
         ->name('inventory.items.store');
     Route::post('inventory/transactions', [InventoryController::class, 'recordTransaction'])
-        ->middleware('permission:'.PermissionName::InventoryView->value)
+        ->middleware('permission:'.PermissionName::InventoryReceive->value.'|'.PermissionName::InventoryIssue->value.'|'.PermissionName::InventoryAdjust->value)
         ->name('inventory.transactions.store');
 
     // Inter-Farm Stock Transfers
@@ -190,7 +190,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('customers.update');
 
     Route::get('suppliers', [SupplierController::class, 'index'])
-        ->middleware('permission:'.PermissionName::SuppliersManage->value)
+        ->middleware('permission:'.PermissionName::SuppliersView->value)
         ->name('suppliers.index');
     Route::post('suppliers', [SupplierController::class, 'store'])
         ->middleware('permission:'.PermissionName::SuppliersManage->value)
@@ -250,7 +250,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('permission:'.PermissionName::ProcurementsCreate->value)
         ->name('procurements.store');
     Route::post('procurements/{procurement}/payments', [ProcurementController::class, 'recordPayment'])
-        ->middleware('permission:'.PermissionName::ProcurementsCreate->value)
+        ->middleware('permission:'.PermissionName::ProcurementsPayment->value)
         ->name('procurements.payments.store');
 
     // Farm Costs / Expenses
@@ -266,16 +266,16 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
     // Cash & Bank Accounts
     Route::get('finance/accounts', [FinancialAccountController::class, 'index'])
-        ->middleware('permission:'.PermissionName::ExpensesView->value)
+        ->middleware('permission:'.PermissionName::AccountsView->value)
         ->name('finance.accounts.index');
     Route::post('finance/accounts', [FinancialAccountController::class, 'storeAccount'])
-        ->middleware('permission:'.PermissionName::ExpensesCreate->value)
+        ->middleware('permission:'.PermissionName::AccountsManage->value)
         ->name('finance.accounts.store');
     Route::post('finance/accounts/transactions', [FinancialAccountController::class, 'recordTransaction'])
-        ->middleware('permission:'.PermissionName::ExpensesCreate->value)
+        ->middleware('permission:'.PermissionName::AccountsTransact->value)
         ->name('finance.accounts.transactions.store');
     Route::post('finance/accounts/transfers', [FinancialAccountController::class, 'transfer'])
-        ->middleware('permission:'.PermissionName::ExpensesCreate->value)
+        ->middleware('permission:'.PermissionName::AccountsTransact->value)
         ->name('finance.accounts.transfers.store');
 
     // Operational Alerts & 4-Day Weather Advisories
@@ -289,7 +289,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('permission:'.PermissionName::AlertsManage->value)
         ->name('alerts.weather.refresh');
     Route::post('alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])
-        ->middleware('permission:'.PermissionName::AlertsView->value)
+        ->middleware('permission:'.PermissionName::AlertsAcknowledge->value)
         ->name('alerts.acknowledge');
     Route::post('alerts/{alert}/resolve', [AlertController::class, 'resolve'])
         ->middleware('permission:'.PermissionName::AlertsManage->value)

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FarmStatus;
-use App\Models\EggGrade;
 use App\Models\Farm;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,21 +29,8 @@ class HomeController extends Controller
             ])
             ->values();
 
-        $eggGrades = EggGrade::query()
-            ->where('is_active', true)
-            ->where('is_saleable', true)
-            ->orderBy('sort_order')
-            ->get(['id', 'name', 'eggs_per_crate'])
-            ->map(static fn (EggGrade $grade): array => [
-                'id' => $grade->id,
-                'name' => $grade->name,
-                'eggs_per_crate' => $grade->eggs_per_crate,
-            ])
-            ->values();
-
         return Inertia::render('Welcome', [
             'farms' => $farms,
-            'eggGrades' => $eggGrades,
         ]);
     }
 }

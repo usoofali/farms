@@ -61,7 +61,7 @@ test('alert engine triggers deduplicated alerts emails managers and supports ack
     ]);
 
     // 2. Young layer egg drop (< 104 weeks, < 60% Hen-Day)
-    $large = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $large = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
     EggProduction::query()->create([
         'farm_id' => $farm->id,
         'pen_id' => $pen->id,

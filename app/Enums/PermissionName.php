@@ -48,13 +48,16 @@ enum PermissionName: string
 
     // Phase 3: Inventory, Procurement, Vaccinations & Health
     case InventoryView = 'inventory.view';
+    case InventoryManageItems = 'inventory.manage-items';
     case InventoryReceive = 'inventory.receive';
     case InventoryIssue = 'inventory.issue';
     case InventoryTransfer = 'inventory.transfer';
     case InventoryAdjust = 'inventory.adjust';
+    case SuppliersView = 'suppliers.view';
     case SuppliersManage = 'suppliers.manage';
     case ProcurementsView = 'procurements.view';
     case ProcurementsCreate = 'procurements.create';
+    case ProcurementsPayment = 'procurements.payment';
     case VaccinationsView = 'vaccinations.view';
     case VaccinationsCreate = 'vaccinations.create';
     case VaccinationsComplete = 'vaccinations.complete';
@@ -64,7 +67,6 @@ enum PermissionName: string
     // Phase 4: Daily Pen Log, Eggs, Bookings, Sales, Customers & Expenses
     case DailyLogCreate = 'daily-log.create';
     case EggsView = 'eggs.view';
-    case EggsCreate = 'eggs.create';
     case EggsCorrect = 'eggs.correct';
     case BookingsView = 'bookings.view';
     case BookingsCreate = 'bookings.create';
@@ -78,15 +80,19 @@ enum PermissionName: string
     case SalesCreate = 'sales.create';
     case SalesPayment = 'sales.payment';
     case SalesReturn = 'sales.return';
-    case SalesCancel = 'sales.cancel';
     case ExpensesView = 'expenses.view';
     case ExpensesCreate = 'expenses.create';
     case ExpensesDelete = 'expenses.delete';
+    case AccountsView = 'accounts.view';
+    case AccountsManage = 'accounts.manage';
+    case AccountsTransact = 'accounts.transact';
 
     // Phase 5: Alerts & Reports
     case AlertsView = 'alerts.view';
+    case AlertsAcknowledge = 'alerts.acknowledge';
     case AlertsManage = 'alerts.manage';
     case ReportsView = 'reports.view';
+    case ReportsViewFinancial = 'reports.view-financial';
     case ReportsExport = 'reports.export';
 
     public function module(): string
@@ -98,12 +104,12 @@ enum PermissionName: string
             self::RolesView, self::RolesCreate, self::RolesUpdate, self::RolesDelete => 'Roles & Permissions',
             self::ApprovalsView, self::ApprovalsReview, self::AuditLogsView, self::SettingsManage => 'Administration',
             self::BatchesView, self::BatchesCreate, self::BatchesUpdate, self::BatchesTransfer, self::BatchesCloseCycle, self::MortalityView, self::MortalityCreate, self::MortalityDispose => 'Flocks & Mortality',
-            self::InventoryView, self::InventoryReceive, self::InventoryIssue, self::InventoryTransfer, self::InventoryAdjust, self::SuppliersManage, self::ProcurementsView, self::ProcurementsCreate => 'Inventory & Procurement',
+            self::InventoryView, self::InventoryManageItems, self::InventoryReceive, self::InventoryIssue, self::InventoryTransfer, self::InventoryAdjust, self::SuppliersView, self::SuppliersManage, self::ProcurementsView, self::ProcurementsCreate, self::ProcurementsPayment => 'Inventory & Procurement',
             self::VaccinationsView, self::VaccinationsCreate, self::VaccinationsComplete, self::HealthView, self::HealthCreate => 'Vaccinations & Health',
-            self::DailyLogCreate, self::EggsView, self::EggsCreate, self::EggsCorrect => 'Daily Log & Eggs',
+            self::DailyLogCreate, self::EggsView, self::EggsCorrect => 'Daily Log & Eggs',
             self::BookingsView, self::BookingsCreate, self::BookingsFulfill, self::BookingsReorder, self::BookingsCancel, self::BookingsOverrideReservation => 'Egg Bookings',
-            self::CustomersView, self::CustomersManage, self::SalesView, self::SalesCreate, self::SalesPayment, self::SalesReturn, self::SalesCancel, self::ExpensesView, self::ExpensesCreate, self::ExpensesDelete => 'Sales & Finance',
-            self::AlertsView, self::AlertsManage, self::ReportsView, self::ReportsExport => 'Alerts & Reports',
+            self::CustomersView, self::CustomersManage, self::SalesView, self::SalesCreate, self::SalesPayment, self::SalesReturn, self::ExpensesView, self::ExpensesCreate, self::ExpensesDelete, self::AccountsView, self::AccountsManage, self::AccountsTransact => 'Sales & Finance',
+            self::AlertsView, self::AlertsAcknowledge, self::AlertsManage, self::ReportsView, self::ReportsViewFinancial, self::ReportsExport => 'Alerts & Reports',
         };
     }
 

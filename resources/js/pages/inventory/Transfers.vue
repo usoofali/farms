@@ -130,6 +130,8 @@ const columns: DataTableColumn[] = [
     { key: 'actions', label: 'Actions', align: 'right' },
 ];
 
+const detailTransfer = ref<TransferRow | null>(null);
+
 function openReceiveModal(transfer: TransferRow): void {
     receiveModalTransfer.value = transfer;
     receiveForm.discrepancy_notes = '';
@@ -210,19 +212,25 @@ function submitReceive(): void {
             </template>
 
             <template #cell-items="{ row }">
-                <ul class="space-y-0.5 text-xs">
-                    <li v-for="line in row.items" :key="line.id">
-                        {{ line.item_name }}:
-                        <strong
-                            >{{ line.quantity_dispatched_base }}
-                            {{ line.base_unit }}</strong
+                <button
+                    type="button"
+                    class="max-w-[240px] truncate text-left text-xs text-foreground hover:text-primary"
+                    @click="detailTransfer = row"
+                >
+                    <template v-if="row.items.length > 0">
+                        {{ row.items[0].item_name }} ({{
+                            row.items[0].quantity_dispatched_base
+                        }}
+                        {{ row.items[0].base_unit }})
+                        <span
+                            v-if="row.items.length > 1"
+                            class="text-muted-foreground"
                         >
-                        <template v-if="row.status !== 'dispatched'">
-                            (Got {{ line.quantity_received_base }}
-                            {{ line.base_unit }})
-                        </template>
-                    </li>
-                </ul>
+                            +{{ row.items.length - 1 }} more
+                        </span>
+                    </template>
+                    <span v-else>—</span>
+                </button>
             </template>
 
             <template #cell-status="{ row }">
@@ -239,7 +247,15 @@ function submitReceive(): void {
             </template>
 
             <template #cell-actions="{ row }">
-                <div class="flex justify-end">
+                <div class="flex justify-end gap-2">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        @click="detailTransfer = row"
+                    >
+                        Details
+                    </Button>
                     <Button
                         v-if="
                             row.status === 'dispatched' &&
@@ -255,6 +271,85 @@ function submitReceive(): void {
                 </div>
             </template>
         </DataTable>
+
+        <Dialog
+            :open="detailTransfer !== null"
+            @update:open="(val) => !val && (detailTransfer = null)"
+        >
+            <DialogContent class="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>
+                        Transfer {{ detailTransfer?.transfer_reference }}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {{ detailTransfer?.from_farm_name }} →
+                        {{ detailTransfer?.to_farm_name }} •
+                        {{ detailTransfer?.transfer_date }}
+                    </DialogDescription>
+                </DialogHeader>
+                <div v-if="detailTransfer" class="space-y-3 text-sm">
+                    <div class="flex items-center gap-2">
+                        <StatusBadge
+                            :status="
+                                detailTransfer.status === 'received'
+                                    ? 'approved'
+                                    : detailTransfer.status ===
+                                        'partially_received'
+                                      ? 'under_development'
+                                      : 'pending'
+                            "
+                            :label="detailTransfer.status_label"
+                        />
+                    </div>
+
+                    <div class="space-y-2">
+                        <div
+                            v-for="line in detailTransfer.items"
+                            :key="line.id"
+                            class="flex items-center justify-between rounded-lg border border-border/80 bg-muted/20 p-2.5 text-xs"
+                        >
+                            <span class="font-medium text-foreground">
+                                {{ line.item_name }}
+                            </span>
+                            <span class="text-muted-foreground">
+                                Sent:
+                                <strong class="text-foreground"
+                                    >{{ line.quantity_dispatched_base }}
+                                    {{ line.base_unit }}</strong
+                                >
+                                <template
+                                    v-if="
+                                        detailTransfer.status !== 'dispatched'
+                                    "
+                                >
+                                    • Received:
+                                    <strong class="text-foreground"
+                                        >{{ line.quantity_received_base }}
+                                        {{ line.base_unit }}</strong
+                                    >
+                                </template>
+                            </span>
+                        </div>
+                    </div>
+
+                    <p
+                        v-if="detailTransfer.notes"
+                        class="rounded-md bg-muted/30 p-2.5 text-xs text-muted-foreground"
+                    >
+                        Notes: {{ detailTransfer.notes }}
+                    </p>
+                </div>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="detailTransfer = null"
+                    >
+                        Close
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <!-- DISPATCH MODAL -->
         <Dialog v-model:open="dispatchOpen">

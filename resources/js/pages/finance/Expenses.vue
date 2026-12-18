@@ -279,17 +279,22 @@ function formatMoney(amount: number): string {
                 </template>
 
                 <template #cell-description="{ row }">
-                    <div class="font-medium text-foreground">
-                        {{ row.description }}
-                    </div>
-                    <div class="text-xs text-muted-foreground">
-                        {{ row.payment_method }}
-                        <span v-if="row.vendor_name">
-                            • Paid to {{ row.vendor_name }}
-                        </span>
-                        <span v-if="row.batch_code">
-                            • Flock {{ row.batch_code }}
-                        </span>
+                    <div class="max-w-[240px]">
+                        <div
+                            class="truncate font-medium text-foreground"
+                            :title="row.description"
+                        >
+                            {{ row.description }}
+                        </div>
+                        <div class="truncate text-xs text-muted-foreground">
+                            {{ row.payment_method }}
+                            <span v-if="row.vendor_name">
+                                • Paid to {{ row.vendor_name }}
+                            </span>
+                            <span v-if="row.batch_code">
+                                • Flock {{ row.batch_code }}
+                            </span>
+                        </div>
                     </div>
                 </template>
 

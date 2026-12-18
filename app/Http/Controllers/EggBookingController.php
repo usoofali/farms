@@ -169,6 +169,10 @@ class EggBookingController extends Controller
         /** @var User $user */
         $user = $request->user();
         $scope = BookingScope::from((string) $validated['fulfillment_scope']);
+        if ($scope === BookingScope::Pooled && ! $user->hasAllFarmsAccess()) {
+            abort(403, 'You do not have access to pooled multi-farm bookings.');
+        }
+
         $farmId = $scope === BookingScope::SingleFarm && ! empty($validated['farm_id'])
             ? (int) $validated['farm_id']
             : null;
@@ -193,8 +197,13 @@ class EggBookingController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $scope = BookingScope::from((string) ($validated['fulfillment_scope'] ?? BookingScope::SingleFarm->value));
+        if ($scope === BookingScope::Pooled && ! $user->hasAllFarmsAccess()) {
+            abort(403, 'You do not have access to pooled multi-farm bookings.');
+        }
+
         if (
-            ($validated['fulfillment_scope'] ?? BookingScope::SingleFarm->value) === BookingScope::SingleFarm->value
+            $scope === BookingScope::SingleFarm
             && ! empty($validated['farm_id'])
             && ! in_array((int) $validated['farm_id'], $user->accessibleFarmIds(), true)
         ) {
@@ -214,6 +223,12 @@ class EggBookingController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $this->authorizeBookingAccess($user, $eggBooking);
+
+        if ($request->filled('farm_id')) {
+            abort_unless($user->canAccessFarm($request->integer('farm_id')), 403);
+        }
+
         $sale = $action->execute($eggBooking, $request->validated(), $user);
 
         return redirect()->back()->with('success', "Pickup recorded on invoice {$sale->invoice_number}.");
@@ -228,6 +243,11 @@ class EggBookingController extends Controller
         /** @var list<int> $orderedIds */
         $orderedIds = array_map(static fn (mixed $id): int => (int) $id, $validated['ordered_ids']);
 
+        $bookings = EggBooking::query()->whereIn('id', $orderedIds)->get(['id', 'farm_id', 'fulfillment_scope']);
+        foreach ($bookings as $booking) {
+            $this->authorizeBookingAccess($user, $booking);
+        }
+
         $action->execute($orderedIds, $user, $validated['reason'] ?? null);
 
         return redirect()->back()->with('success', 'Booking queue order updated and ready dates recalculated.');
@@ -239,12 +259,13 @@ class EggBookingController extends Controller
         EggBookingForecastService $forecastService,
         FarmNotificationService $notifier,
     ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $this->authorizeBookingAccess($user, $eggBooking);
+
         $validated = $request->validate([
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
-
-        /** @var User $user */
-        $user = $request->user();
 
         $cancelled = DB::transaction(function () use ($eggBooking, $validated, $user, $forecastService): bool {
             /** @var EggBooking $locked */
@@ -341,7 +362,7 @@ class EggBookingController extends Controller
             'customer_name' => $booking->customer->name,
             'customer_phone' => $booking->customer->phone,
             'egg_grade_id' => $booking->egg_grade_id,
-            'grade_name' => $booking->grade !== null ? $booking->grade->name : 'Any Good Eggs',
+            'grade_name' => $booking->grade !== null ? $booking->grade->name : 'Fresh Eggs',
             'default_crate_price' => $booking->agreed_crate_price !== null
                 ? (float) $booking->agreed_crate_price
                 : ($booking->grade !== null ? (float) $booking->grade->default_crate_price : null),
@@ -358,5 +379,16 @@ class EggBookingController extends Controller
             'deposit_credit' => max(0.0, round($depositBalance, 2)),
             'notes' => $booking->notes,
         ];
+    }
+
+    private function authorizeBookingAccess(User $user, EggBooking $booking): void
+    {
+        if ($booking->farm_id === null || $booking->fulfillment_scope === BookingScope::Pooled) {
+            abort_unless($user->hasAllFarmsAccess(), 403, 'You do not have access to pooled multi-farm bookings.');
+
+            return;
+        }
+
+        abort_unless($user->canAccessFarm($booking->farm_id), 403, 'You do not have access to this farm.');
     }
 }

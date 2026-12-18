@@ -15,6 +15,7 @@ use App\Models\Farm;
 use App\Models\InventoryItem;
 use App\Models\InventoryTransaction;
 use App\Models\Pen;
+use App\Models\PoultryBatch;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,12 +144,29 @@ class InventoryController extends Controller
 
         $type = InventoryTransactionType::from($request->string('type')->toString());
 
+        if (in_array($type, [InventoryTransactionType::TransferOut, InventoryTransactionType::TransferIn], true)) {
+            abort(403, 'Use the Stock Transfers page for inter-farm transfers.');
+        }
+
+        if ($request->filled('pen_id')) {
+            $pen = Pen::query()->findOrFail($request->integer('pen_id'));
+            abort_unless($pen->farm_id === $item->farm_id, 403);
+        }
+
+        if ($request->filled('poultry_batch_id')) {
+            $batch = PoultryBatch::query()->findOrFail($request->integer('poultry_batch_id'));
+            abort_unless($batch->isAccessibleTo($user), 403);
+        }
+
         $requiredPermission = match ($type) {
             InventoryTransactionType::Receipt, InventoryTransactionType::Return => PermissionName::InventoryReceive->value,
             InventoryTransactionType::Issue, InventoryTransactionType::Consumption => PermissionName::InventoryIssue->value,
             InventoryTransactionType::Adjustment, InventoryTransactionType::Wastage => PermissionName::InventoryAdjust->value,
-            default => PermissionName::InventoryView->value,
         };
+
+        if ($request->boolean('allow_negative') && ! $user->can(PermissionName::InventoryAdjust->value)) {
+            abort(403, 'Only authorized managers can allow negative stock.');
+        }
 
         if (
             in_array($type, [InventoryTransactionType::Adjustment, InventoryTransactionType::Wastage], true)

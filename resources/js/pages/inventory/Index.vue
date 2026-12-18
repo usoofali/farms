@@ -126,13 +126,15 @@ const txForm = useForm({
 
 const columns: DataTableColumn[] = [
     { key: 'sku', label: 'Code' },
-    { key: 'name', label: 'Item Name' },
+    { key: 'name', label: 'Item Name', wrap: true },
     { key: 'farm_name', label: 'Farm' },
     { key: 'category_label', label: 'Group' },
     { key: 'current_stock', label: 'Stock Left', align: 'right' },
     { key: 'status', label: 'Status' },
     { key: 'actions', label: 'Actions', align: 'right' },
 ];
+
+const detailItem = ref<ItemRow | null>(null);
 
 function applyFilters(): void {
     router.get(
@@ -190,7 +192,7 @@ function submitTransaction(): void {
         >
             <template #actions>
                 <Button
-                    v-if="can('inventory.receive')"
+                    v-if="can('inventory.manage-items')"
                     type="button"
                     variant="outline"
                     size="sm"
@@ -290,12 +292,17 @@ function submitTransaction(): void {
             </template>
 
             <template #cell-name="{ row }">
-                <span class="font-semibold text-foreground">{{
-                    row.name
-                }}</span>
+                <button
+                    type="button"
+                    class="line-clamp-2 max-w-[210px] text-left font-semibold text-foreground hover:text-primary"
+                    :title="row.name"
+                    @click="detailItem = row"
+                >
+                    {{ row.name }}
+                </button>
                 <span
                     v-if="row.feed_stage_label"
-                    class="block text-xs text-muted-foreground"
+                    class="block truncate text-xs text-muted-foreground"
                 >
                     {{ row.feed_stage_label }}
                 </span>
@@ -321,7 +328,15 @@ function submitTransaction(): void {
             </template>
 
             <template #cell-actions="{ row }">
-                <div class="flex justify-end">
+                <div class="flex justify-end gap-2">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        @click="detailItem = row"
+                    >
+                        Details
+                    </Button>
                     <Button
                         v-if="
                             canAny([
@@ -393,6 +408,79 @@ function submitTransaction(): void {
                 </li>
             </ul>
         </SectionCard>
+
+        <Dialog
+            :open="detailItem !== null"
+            @update:open="(val) => !val && (detailItem = null)"
+        >
+            <DialogContent class="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{{ detailItem?.name }}</DialogTitle>
+                    <DialogDescription>
+                        {{ detailItem?.sku }} • {{ detailItem?.farm_name }}
+                    </DialogDescription>
+                </DialogHeader>
+                <div v-if="detailItem" class="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                        <div class="text-xs text-muted-foreground">Group</div>
+                        <div class="font-medium">
+                            {{ detailItem.category_label }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-muted-foreground">
+                            Feed Stage
+                        </div>
+                        <div class="font-medium">
+                            {{ detailItem.feed_stage_label ?? '—' }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-muted-foreground">
+                            Stock Left
+                        </div>
+                        <div class="font-semibold">
+                            {{ detailItem.current_stock.toLocaleString() }}
+                            {{ detailItem.base_unit }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-muted-foreground">
+                            Reorder Alert At
+                        </div>
+                        <div class="font-medium">
+                            {{ detailItem.reorder_level.toLocaleString() }}
+                            {{ detailItem.base_unit }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-muted-foreground">
+                            Default Pack
+                        </div>
+                        <div class="font-medium">
+                            {{ detailItem.default_pack_unit }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-muted-foreground">
+                            Unit Cost
+                        </div>
+                        <div class="font-medium">
+                            ₦{{ detailItem.unit_cost.toLocaleString() }}
+                        </div>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="detailItem = null"
+                    >
+                        Close
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <!-- ADD ITEM MODAL -->
         <Dialog v-model:open="itemModalOpen">

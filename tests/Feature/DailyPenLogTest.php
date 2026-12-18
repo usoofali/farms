@@ -49,7 +49,7 @@ test('daily pen log auto-selects single batch records multi-grade eggs mortality
         'unit_cost' => 600,
     ]);
 
-    $largeGrade = EggGrade::query()->where('code', 'LARGE')->firstOrFail();
+    $freshGrade = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
     $crackedGrade = EggGrade::query()->where('code', 'CRACKED')->firstOrFail();
     $uuid = Str::uuid()->toString();
 
@@ -59,7 +59,7 @@ test('daily pen log auto-selects single batch records multi-grade eggs mortality
             'pen_id' => $pen->id,
             'log_date' => now()->toDateString(),
             'eggs' => [
-                ['egg_grade_id' => $largeGrade->id, 'crates' => 20, 'loose_eggs' => 5],
+                ['egg_grade_id' => $freshGrade->id, 'crates' => 20, 'loose_eggs' => 5],
                 ['egg_grade_id' => $crackedGrade->id, 'crates' => 0, 'loose_eggs' => 12],
             ],
             'mortality_quantity' => 3,
@@ -74,9 +74,9 @@ test('daily pen log auto-selects single batch records multi-grade eggs mortality
         ])
         ->assertRedirect(route('daily-log.create'));
 
-    expect(EggProduction::query()->where('egg_grade_id', $largeGrade->id)->value('quantity_eggs'))->toBe(605)
+    expect(EggProduction::query()->where('egg_grade_id', $freshGrade->id)->value('quantity_eggs'))->toBe(605)
         ->and(EggProduction::query()->where('egg_grade_id', $crackedGrade->id)->value('quantity_eggs'))->toBe(12)
-        ->and(EggStockMovement::query()->where('egg_grade_id', $largeGrade->id)->where('type', EggStockMovementType::ProductionIn->value)->value('balance_after_eggs'))->toBe(605)
+        ->and(EggStockMovement::query()->where('egg_grade_id', $freshGrade->id)->where('type', EggStockMovementType::ProductionIn->value)->value('balance_after_eggs'))->toBe(605)
         ->and($batch->fresh()->current_population)->toBe(997)
         ->and((float) $feed->fresh()->current_stock)->toBe(400.0)
         ->and(HealthRecord::query()->where('daily_log_uuid', $uuid)->count())->toBe(1);
@@ -90,6 +90,26 @@ test('daily pen log auto-selects single batch records multi-grade eggs mortality
             'mortality_quantity' => 1,
         ])
         ->assertSessionHasErrors('daily_log_uuid');
+
+    // Daily pen log form and aggregated Eggs & Store view render cleanly (SQLite + MySQL ONLY_FULL_GROUP_BY)
+    $this->actingAs($worker)
+        ->get(route('daily-log.create'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('operations/DailyPenLog')
+            ->has('eggGrades', 2));
+
+    $this->actingAs($worker)
+        ->get(route('eggs.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('eggs/Index')
+            ->where('stockSummary.fresh_eggs', 605)
+            ->where('stockSummary.cracked_eggs', 12)
+            ->has('productions.data', 1)
+            ->where('productions.data.0.fresh_eggs', 605)
+            ->where('productions.data.0.cracked_eggs', 12)
+            ->where('productions.data.0.total_eggs', 617));
 });
 
 test('mixed-batch pen requires explicit batch choice and supports proportional feed split', function (): void {
@@ -138,14 +158,14 @@ test('mixed-batch pen requires explicit batch choice and supports proportional f
         'unit_cost' => 600,
     ]);
 
-    $medium = EggGrade::query()->where('code', 'MEDIUM')->firstOrFail();
+    $fresh = EggGrade::query()->where('code', 'FRESH')->firstOrFail();
 
     // Missing flock_allocation_id in mixed pen fails validation
     $this->actingAs($manager)
         ->post(route('daily-log.store'), [
             'pen_id' => $pen->id,
             'log_date' => now()->toDateString(),
-            'eggs' => [['egg_grade_id' => $medium->id, 'crates' => 5, 'loose_eggs' => 0]],
+            'eggs' => [['egg_grade_id' => $fresh->id, 'crates' => 5, 'loose_eggs' => 0]],
         ])
         ->assertSessionHasErrors('flock_allocation_id');
 
@@ -157,7 +177,7 @@ test('mixed-batch pen requires explicit batch choice and supports proportional f
             'pen_id' => $pen->id,
             'flock_allocation_id' => $allocA->id,
             'log_date' => now()->toDateString(),
-            'eggs' => [['egg_grade_id' => $medium->id, 'crates' => 5, 'loose_eggs' => 0]],
+            'eggs' => [['egg_grade_id' => $fresh->id, 'crates' => 5, 'loose_eggs' => 0]],
             'feed_item_id' => $feed->id,
             'feed_quantity' => 4,
             'feed_unit' => 'bag_25kg',
