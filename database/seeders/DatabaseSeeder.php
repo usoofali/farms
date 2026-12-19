@@ -42,8 +42,8 @@ class DatabaseSeeder extends Seeder
             $admin->assignRole(UserRole::SystemAdmin->value);
         }
 
-        // Demo farms and sample operational data are only seeded outside production.
-        if (! app()->isProduction()) {
+        // Demo farms and sample operational data are only seeded in local/testing environments.
+        if (app()->environment(['local', 'testing'])) {
             $this->call([
                 FarmSeeder::class,
                 ComprehensiveFarmDataSeeder::class,
