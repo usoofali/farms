@@ -16,16 +16,20 @@ import {
     TrendingUp,
 } from '@lucide/vue';
 import {
-    BarElement,
     CategoryScale,
     Chart as ChartJS,
+    type ChartOptions,
+    Filler,
     Legend,
     LinearScale,
+    LineElement,
+    PointElement,
+    type ScriptableContext,
     Title,
     Tooltip,
 } from 'chart.js';
 import { computed, ref, watch } from 'vue';
-import { Bar } from 'vue-chartjs';
+import { Line } from 'vue-chartjs';
 import EmptyState from '@/components/pfims/EmptyState.vue';
 import PageContainer from '@/components/pfims/PageContainer.vue';
 import PageHeader from '@/components/pfims/PageHeader.vue';
@@ -49,7 +53,9 @@ import reportsRoutes from '@/routes/reports';
 ChartJS.register(
     CategoryScale,
     LinearScale,
-    BarElement,
+    LineElement,
+    PointElement,
+    Filler,
     Title,
     Tooltip,
     Legend,
@@ -384,27 +390,122 @@ function productionBadgeClass(pct: number, hasEntry: boolean): string {
     return 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300';
 }
 
+const eggTrendTotal = computed(() =>
+    props.eggTrend.crates.reduce((sum, val) => sum + Number(val || 0), 0),
+);
+
+const eggTrendAvg = computed(() => {
+    const count = props.eggTrend.crates.length;
+    if (count === 0) {
+        return 0;
+    }
+    return Math.round((eggTrendTotal.value / count) * 10) / 10;
+});
+
+const eggTrendPeak = computed(() => {
+    if (props.eggTrend.crates.length === 0) {
+        return 0;
+    }
+    return Math.max(...props.eggTrend.crates.map((v) => Number(v || 0)));
+});
+
 const chartData = computed(() => ({
     labels: props.eggTrend.labels,
     datasets: [
         {
-            label: 'Egg Crates Produced',
-            backgroundColor: '#0f766e',
-            borderRadius: 6,
+            label: 'Crates Produced',
             data: props.eggTrend.crates,
+            borderColor: '#10b981',
+            borderWidth: 2.5,
+            tension: 0.38,
+            fill: true,
+            backgroundColor: (context: ScriptableContext<'line'>) => {
+                const { ctx, chartArea } = context.chart;
+                if (!chartArea) {
+                    return 'rgba(16, 185, 129, 0.14)';
+                }
+                const gradient = ctx.createLinearGradient(
+                    0,
+                    chartArea.top,
+                    0,
+                    chartArea.bottom,
+                );
+                gradient.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
+                gradient.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+                return gradient;
+            },
+            pointBackgroundColor: '#10b981',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointHoverBackgroundColor: '#059669',
+            pointHoverBorderColor: '#ffffff',
+            pointHoverBorderWidth: 2.5,
+        },
+        {
+            label: 'Daily Average',
+            data: props.eggTrend.labels.map(() => eggTrendAvg.value),
+            borderColor: 'rgba(148, 163, 184, 0.65)',
+            borderWidth: 1.5,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+            tension: 0,
         },
     ],
 }));
 
-const chartOptions = {
+const chartOptions: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+        mode: 'index',
+        intersect: false,
+    },
     plugins: {
         legend: { display: false },
+        tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+            titleColor: '#f8fafc',
+            bodyColor: '#e2e8f0',
+            borderColor: 'rgba(148, 163, 184, 0.2)',
+            borderWidth: 1,
+            padding: 12,
+            cornerRadius: 10,
+            displayColors: true,
+            boxPadding: 5,
+            callbacks: {
+                label: (ctx) => {
+                    const value = Number(ctx.parsed.y ?? 0).toLocaleString();
+                    return ` ${ctx.dataset.label}: ${value} crates`;
+                },
+            },
+        },
     },
     scales: {
+        x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: {
+                color: '#64748b',
+                font: { size: 11, weight: 500 },
+                padding: 8,
+            },
+        },
         y: {
             beginAtZero: true,
+            border: { display: false, dash: [4, 4] },
+            grid: {
+                color: 'rgba(148, 163, 184, 0.16)',
+            },
+            ticks: {
+                color: '#64748b',
+                font: { size: 11 },
+                padding: 8,
+                maxTicksLimit: 5,
+            },
         },
     },
 };
@@ -1393,11 +1494,31 @@ function formatMoney(amount: number): string {
             <div class="grid gap-6 lg:grid-cols-12">
                 <SectionCard
                     class="lg:col-span-7"
-                    title="7-Day Egg Production (Crates)"
-                    description="Total crates produced each day across your farms."
+                    title="7-Day Egg Production"
+                    description="Smooth daily trend compared to your 7-day average (crates)."
                 >
-                    <div class="h-64">
-                        <Bar :data="chartData" :options="chartOptions" />
+                    <template #actions>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span
+                                class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-300"
+                            >
+                                Total: {{ eggTrendTotal.toLocaleString() }}
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground"
+                            >
+                                Avg: {{ eggTrendAvg.toLocaleString() }}/day
+                            </span>
+                            <span
+                                class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 font-medium text-amber-700 dark:text-amber-300"
+                            >
+                                Peak: {{ eggTrendPeak.toLocaleString() }}
+                            </span>
+                        </div>
+                    </template>
+
+                    <div class="h-64 pt-2">
+                        <Line :data="chartData" :options="chartOptions" />
                     </div>
                 </SectionCard>
 
