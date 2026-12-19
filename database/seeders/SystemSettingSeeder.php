@@ -52,7 +52,7 @@ class SystemSettingSeeder extends Seeder
         ];
 
         foreach ($settings as $setting) {
-            SystemSetting::query()->updateOrCreate(
+            SystemSetting::query()->firstOrCreate(
                 ['key' => $setting['key']],
                 $setting,
             );

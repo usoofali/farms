@@ -36,7 +36,7 @@ class EggGradeSeeder extends Seeder
         ];
 
         foreach ($grades as $grade) {
-            EggGrade::query()->updateOrCreate(
+            EggGrade::query()->firstOrCreate(
                 ['code' => $grade['code']],
                 $grade,
             );

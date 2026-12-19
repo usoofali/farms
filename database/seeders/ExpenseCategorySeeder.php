@@ -25,7 +25,7 @@ class ExpenseCategorySeeder extends Seeder
         ];
 
         foreach ($categories as $category) {
-            ExpenseCategory::query()->updateOrCreate(
+            ExpenseCategory::query()->firstOrCreate(
                 ['code' => $category['code']],
                 [...$category, 'is_active' => true],
             );

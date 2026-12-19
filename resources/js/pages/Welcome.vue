@@ -131,9 +131,6 @@ const displayFarms = computed<PublicFarm[]>(() => {
                     <Button v-if="$page.props.auth.user" as-child size="sm">
                         <Link :href="dashboard()">Open Dashboard</Link>
                     </Button>
-                    <Button v-else as-child size="sm">
-                        <Link :href="login()">Staff Login</Link>
-                    </Button>
                 </div>
             </div>
         </header>

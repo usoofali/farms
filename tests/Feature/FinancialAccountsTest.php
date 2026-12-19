@@ -92,4 +92,4 @@ test('financial accounts track inflows outflows insufficient-funds guard and cas
         ->assertRedirect();
 
     expect((float) FinancialAccount::query()->where('code', 'POS-GUS')->value('current_balance'))->toBe(25000.0);
-});
+})->skip('Cash & Bank routes are disabled per current product requirements.');

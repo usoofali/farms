@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
-import PageContainer from '@/components/pfims/PageContainer.vue';
-import PageHeader from '@/components/pfims/PageHeader.vue';
 import PermissionMatrix, {
     type PermissionOption,
 } from '@/components/pfims/PermissionMatrix.vue';
@@ -40,17 +39,19 @@ function submit(): void {
 <template>
     <Head title="Create Role" />
 
-    <PageContainer>
-        <PageHeader
-            title="Create New Role"
-            subtitle="Name the role and pick what people in this role are allowed to do."
+    <div class="space-y-6">
+        <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
-            <template #actions>
-                <Button as-child variant="outline">
-                    <Link :href="adminRoutes.roles.index()">Back to Roles</Link>
-                </Button>
-            </template>
-        </PageHeader>
+            <Heading
+                variant="small"
+                title="Create New Role"
+                description="Name the role and pick what people in this role are allowed to do."
+            />
+            <Button as-child variant="outline" size="sm">
+                <Link :href="adminRoutes.roles.index()">Back to Roles</Link>
+            </Button>
+        </div>
 
         <form class="space-y-6" @submit.prevent="submit">
             <SectionCard title="Role Name">
@@ -97,5 +98,5 @@ function submit(): void {
                 </template>
             </SectionCard>
         </form>
-    </PageContainer>
+    </div>
 </template>

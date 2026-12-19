@@ -5,8 +5,6 @@ use App\Enums\AlertStatus;
 use App\Enums\AlertType;
 use App\Enums\BookingScope;
 use App\Enums\BookingStatus;
-use App\Enums\FinancialAccountType;
-use App\Enums\FinancialTransactionType;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryTransactionType;
 use App\Enums\PermissionName;
@@ -16,7 +14,6 @@ use App\Models\Customer;
 use App\Models\EggBooking;
 use App\Models\EggGrade;
 use App\Models\Farm;
-use App\Models\FinancialAccount;
 use App\Models\InventoryItem;
 use App\Models\User;
 use Database\Seeders\EggGradeSeeder;
@@ -159,42 +156,10 @@ test('single-farm users cannot manage cross-farm or pooled egg bookings or compa
         ])
         ->assertForbidden();
 
-    // Company-wide account is hidden and protected from single-farm officers
-    $companyBank = FinancialAccount::query()->create([
-        'farm_id' => null,
-        'name' => 'Head Office Bank',
-        'code' => 'HQ-BANK',
-        'type' => FinancialAccountType::Bank,
-        'opening_balance' => 100000,
-        'current_balance' => 100000,
-        'is_active' => true,
-    ]);
-
+    // Cash & Bank routes are currently disabled
     $this->actingAs($gusauOfficer)
-        ->get(route('finance.accounts.index'))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page->has('accounts', 0));
-
-    $this->actingAs($gusauOfficer)
-        ->post(route('finance.accounts.store'), [
-            'farm_id' => null,
-            'name' => 'Unauthorized HQ Bank',
-            'code' => 'UNAUTH-HQ',
-            'type' => FinancialAccountType::Bank->value,
-            'opening_balance' => 0,
-        ])
-        ->assertForbidden();
-
-    $this->actingAs($gusauOfficer)
-        ->post(route('finance.accounts.transactions.store'), [
-            'financial_account_id' => $companyBank->id,
-            'transaction_date' => now()->toDateString(),
-            'type' => FinancialTransactionType::Outflow->value,
-            'amount' => 1000,
-            'category' => 'other',
-            'description' => 'Attempt',
-        ])
-        ->assertForbidden();
+        ->get('/finance/accounts')
+        ->assertNotFound();
 });
 
 test('user and role management prevent privilege escalation and protect system-admin role', function (): void {
@@ -249,7 +214,7 @@ test('financial reports dashboard props and alert acknowledgement obey granular 
     $this->actingAs($supervisor)
         ->get(route('reports.index', ['type' => 'daily_pen_summary']))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->has('reportTypes', 4));
+        ->assertInertia(fn ($page) => $page->has('reportTypes', 6));
 
     $this->actingAs($supervisor)
         ->get(route('reports.index', ['type' => 'income_expenditure']))

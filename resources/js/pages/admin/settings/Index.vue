@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import Heading from '@/components/Heading.vue';
 import ConfirmModal from '@/components/pfims/ConfirmModal.vue';
-import PageContainer from '@/components/pfims/PageContainer.vue';
-import PageHeader from '@/components/pfims/PageHeader.vue';
 import SectionCard from '@/components/pfims/SectionCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,10 +70,11 @@ function requestSave(): void {
 <template>
     <Head title="System Settings" />
 
-    <PageContainer narrow>
-        <PageHeader
+    <div class="space-y-6">
+        <Heading
+            variant="small"
             title="System Settings"
-            subtitle="Manage farm rules, crate size, and booking settings."
+            description="Manage farm rules, crate size, and booking settings."
         />
 
         <SectionCard title="General Rules">
@@ -122,5 +122,5 @@ function requestSave(): void {
             @confirm="confirmSubmit"
             @cancel="confirmClose"
         />
-    </PageContainer>
+    </div>
 </template>

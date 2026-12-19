@@ -1,29 +1,69 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { usePermission } from '@/composables/usePermission';
 import { toUrl } from '@/lib/utils';
+import adminRoutes from '@/routes/admin';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: editProfile(),
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-    },
-];
+const { can } = usePermission();
+const page = usePage();
+
+const isWidePage = computed(() =>
+    [
+        'admin/audit-logs/Index',
+        'admin/roles/Index',
+        'admin/roles/Create',
+        'admin/roles/Edit',
+    ].includes(page.component),
+);
+
+const sidebarNavItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+        {
+            title: 'Profile',
+            href: editProfile(),
+        },
+        {
+            title: 'Security',
+            href: editSecurity(),
+        },
+        {
+            title: 'Appearance',
+            href: editAppearance(),
+        },
+    ];
+
+    if (can('roles.view')) {
+        items.push({
+            title: 'Roles & Permissions',
+            href: adminRoutes.roles.index(),
+        });
+    }
+
+    if (can('audit-logs.view')) {
+        items.push({
+            title: 'Audit Logs',
+            href: adminRoutes.auditLogs.index(),
+        });
+    }
+
+    if (can('settings.manage')) {
+        items.push({
+            title: 'System Settings',
+            href: adminRoutes.settings.index(),
+        });
+    }
+
+    return items;
+});
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
@@ -61,8 +101,13 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
             <Separator class="my-6 lg:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
+            <div
+                class="min-w-0 flex-1"
+                :class="isWidePage ? '' : 'md:max-w-2xl'"
+            >
+                <section
+                    :class="isWidePage ? 'space-y-6' : 'max-w-xl space-y-12'"
+                >
                     <slot />
                 </section>
             </div>

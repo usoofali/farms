@@ -197,17 +197,26 @@ class RoleAndPermissionSeeder extends Seeder
         ];
 
         foreach ($rolePermissions as $roleName => $permissions) {
-            $role = Role::findOrCreate($roleName, 'web');
-            $role->syncPermissions($permissions);
+            /** @var Role $role */
+            $role = Role::query()->firstOrCreate([
+                'name' => $roleName,
+                'guard_name' => 'web',
+            ]);
+
+            if ($role->wasRecentlyCreated) {
+                $role->syncPermissions($permissions);
+            }
         }
 
-        Permission::query()
-            ->where('guard_name', 'web')
-            ->whereNotIn('name', array_map(
-                static fn (PermissionName $permission): string => $permission->value,
-                PermissionName::cases(),
-            ))
-            ->delete();
+        if (! app()->isProduction()) {
+            Permission::query()
+                ->where('guard_name', 'web')
+                ->whereNotIn('name', array_map(
+                    static fn (PermissionName $permission): string => $permission->value,
+                    PermissionName::cases(),
+                ))
+                ->delete();
+        }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }

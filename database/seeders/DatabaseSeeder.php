@@ -17,20 +17,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Preliminary setup safe to run in production (idempotent firstOrCreate).
         $this->call([
             RoleAndPermissionSeeder::class,
-            FarmSeeder::class,
             SystemSettingSeeder::class,
             EggGradeSeeder::class,
             VaccinationScheduleSeeder::class,
             ExpenseCategorySeeder::class,
-            FinancialAccountSeeder::class,
             AlertRuleSeeder::class,
-            ComprehensiveFarmDataSeeder::class,
         ]);
 
         $admin = User::query()->firstOrCreate(
-            ['email' => 'admin@ankafarms.test'],
+            ['email' => 'admin@ankafarms.com'],
             [
                 'name' => 'Anka System Admin',
                 'job_title' => 'System Administrator',
@@ -40,6 +38,16 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $admin->syncRoles([UserRole::SystemAdmin->value]);
+        if (! $admin->hasRole(UserRole::SystemAdmin->value)) {
+            $admin->assignRole(UserRole::SystemAdmin->value);
+        }
+
+        // Demo farms and sample operational data are only seeded outside production.
+        if (! app()->isProduction()) {
+            $this->call([
+                FarmSeeder::class,
+                ComprehensiveFarmDataSeeder::class,
+            ]);
+        }
     }
 }

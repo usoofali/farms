@@ -2,11 +2,10 @@
 import { Head, router } from '@inertiajs/vue3';
 import { History, Search } from '@lucide/vue';
 import { ref } from 'vue';
+import Heading from '@/components/Heading.vue';
 import DataTable, {
     type DataTableColumn,
 } from '@/components/pfims/DataTable.vue';
-import PageContainer from '@/components/pfims/PageContainer.vue';
-import PageHeader from '@/components/pfims/PageHeader.vue';
 import StatusBadge from '@/components/pfims/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,10 +86,11 @@ function resetFilters(): void {
 <template>
     <Head title="Audit Logs" />
 
-    <PageContainer>
-        <PageHeader
-            title="Activity Log"
-            subtitle="History of who changed what in the system."
+    <div class="space-y-6">
+        <Heading
+            variant="small"
+            title="Audit Logs"
+            description="History of who changed what in the system."
         />
 
         <DataTable
@@ -193,5 +193,5 @@ function resetFilters(): void {
                 </div>
             </template>
         </DataTable>
-    </PageContainer>
+    </div>
 </template>

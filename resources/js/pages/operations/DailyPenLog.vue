@@ -232,7 +232,7 @@ function submit(): void {
     <PageContainer narrow>
         <PageHeader
             title="Daily Pen Log"
-            subtitle="Enter today's eggs, feed, dead birds, and any drugs given for a pen in one place."
+            subtitle="Enter today's production, feed consumed, mortality, and any drugs or vitamins for a pen in one place."
         />
 
         <EmptyState
@@ -344,10 +344,10 @@ function submit(): void {
                 </div>
             </SectionCard>
 
-            <!-- 2. EGGS COLLECTED -->
+            <!-- 2. PRODUCTION -->
             <SectionCard
-                title="2. Eggs Collected"
-                description="Enter the total number of eggs collected today (30 eggs per crate). Eggs are not sorted by size."
+                title="2. Production"
+                description="Enter the total number of eggs produced today (30 eggs per crate). Eggs are not sorted by size."
             >
                 <div class="space-y-3">
                     <div
@@ -356,7 +356,7 @@ function submit(): void {
                     >
                         <div class="col-span-12 sm:col-span-4">
                             <p class="text-sm font-semibold text-foreground">
-                                Fresh Eggs Collected
+                                Fresh Eggs Produced
                             </p>
                             <p class="text-[11px] text-muted-foreground">
                                 All good eggs combined (30 per crate)
@@ -447,10 +447,10 @@ function submit(): void {
                 />
             </SectionCard>
 
-            <!-- 3. FEED GIVEN -->
+            <!-- 3. FEED CONSUMED -->
             <SectionCard
-                title="3. Feed Given"
-                description="Pick the feed type and enter how many bags or kg were given."
+                title="3. Feed Consumed"
+                description="Pick the feed type and enter how many bags or kg were consumed."
             >
                 <div class="grid gap-4 sm:grid-cols-3">
                     <div class="space-y-2 sm:col-span-1">
@@ -527,8 +527,8 @@ function submit(): void {
                 </div>
             </SectionCard>
 
-            <!-- 4. DEAD OR REMOVED BIRDS -->
-            <SectionCard title="4. Dead or Removed Birds">
+            <!-- 4. MORTALITY -->
+            <SectionCard title="4. Mortality">
                 <div class="grid gap-4 sm:grid-cols-3">
                     <div class="space-y-2">
                         <Label for="mortality_quantity">Number of Birds</Label>
@@ -576,9 +576,9 @@ function submit(): void {
                 </div>
             </SectionCard>
 
-            <!-- 5. OPTIONAL DRUGS / NOTES -->
+            <!-- 5. DRUGS OR VITAMINS & NOTE -->
             <SectionCard
-                title="5. Drugs / Vitamins & Notes (Optional)"
+                title="5. Drugs or Vitamins"
                 description="Fill this in only if birds took any drugs or vitamins today."
             >
                 <div class="grid gap-4 sm:grid-cols-3">
@@ -619,7 +619,7 @@ function submit(): void {
                 </div>
 
                 <div class="mt-4 space-y-2">
-                    <Label for="notes">Extra Notes</Label>
+                    <Label for="notes">Note (Optional)</Label>
                     <textarea
                         id="notes"
                         v-model="form.notes"

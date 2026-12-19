@@ -12,7 +12,6 @@ use App\Http\Controllers\EggBookingController;
 use App\Http\Controllers\EggProductionController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FarmController;
-use App\Http\Controllers\FinancialAccountController;
 use App\Http\Controllers\HealthRecordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InventoryController;
@@ -263,20 +262,6 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])
         ->middleware('permission:'.PermissionName::ExpensesDelete->value)
         ->name('expenses.destroy');
-
-    // Cash & Bank Accounts
-    Route::get('finance/accounts', [FinancialAccountController::class, 'index'])
-        ->middleware('permission:'.PermissionName::AccountsView->value)
-        ->name('finance.accounts.index');
-    Route::post('finance/accounts', [FinancialAccountController::class, 'storeAccount'])
-        ->middleware('permission:'.PermissionName::AccountsManage->value)
-        ->name('finance.accounts.store');
-    Route::post('finance/accounts/transactions', [FinancialAccountController::class, 'recordTransaction'])
-        ->middleware('permission:'.PermissionName::AccountsTransact->value)
-        ->name('finance.accounts.transactions.store');
-    Route::post('finance/accounts/transfers', [FinancialAccountController::class, 'transfer'])
-        ->middleware('permission:'.PermissionName::AccountsTransact->value)
-        ->name('finance.accounts.transfers.store');
 
     // Operational Alerts & 4-Day Weather Advisories
     Route::get('alerts', [AlertController::class, 'index'])

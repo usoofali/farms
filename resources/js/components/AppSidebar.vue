@@ -3,7 +3,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowRightLeft,
     BarChart3,
-    Bell,
     BellRing,
     Bird,
     Building2,
@@ -13,13 +12,9 @@ import {
     Contact,
     Egg,
     HeartPulse,
-    History,
-    Landmark,
     LayoutGrid,
     Package,
     Receipt,
-    Settings,
-    ShieldCheck,
     ShoppingBag,
     Stethoscope,
     Syringe,
@@ -55,11 +50,9 @@ import dailyLogRoutes from '@/routes/daily-log';
 import eggsRoutes from '@/routes/eggs';
 import expensesRoutes from '@/routes/expenses';
 import farmsRoutes from '@/routes/farms';
-import financeRoutes from '@/routes/finance';
 import healthRoutes from '@/routes/health';
 import inventoryRoutes from '@/routes/inventory';
 import mortalityRoutes from '@/routes/mortality';
-import notificationsRoutes from '@/routes/notifications';
 import pensRoutes from '@/routes/pens';
 import procurementsRoutes from '@/routes/procurements';
 import reportsRoutes from '@/routes/reports';
@@ -88,14 +81,7 @@ function closeMobileSidebar(): void {
 }
 
 const overviewItems = computed<NavItem[]>(() => {
-    const items: NavItem[] = [
-        {
-            title: 'Notifications',
-            href: notificationsRoutes.index(),
-            icon: Bell,
-            iconColor: 'text-amber-400',
-        },
-    ];
+    const items: NavItem[] = [];
 
     if (can('alerts.view')) {
         items.push({
@@ -232,15 +218,6 @@ const salesFinanceItems = computed<NavItem[]>(() => {
         });
     }
 
-    if (can('accounts.view')) {
-        items.push({
-            title: 'Cash & Bank',
-            href: financeRoutes.accounts.index(),
-            icon: Landmark,
-            iconColor: 'text-teal-300',
-        });
-    }
-
     return items;
 });
 
@@ -304,39 +281,12 @@ const adminItems = computed<NavItem[]>(() => {
         });
     }
 
-    if (can('roles.view')) {
-        items.push({
-            title: 'Roles & Permissions',
-            href: adminRoutes.roles.index(),
-            icon: ShieldCheck,
-            iconColor: 'text-purple-400',
-        });
-    }
-
     if (can('approvals.view')) {
         items.push({
             title: 'Approval Queue',
             href: adminRoutes.approvals.index(),
             icon: CheckCircle2,
             iconColor: 'text-emerald-400',
-        });
-    }
-
-    if (can('audit-logs.view')) {
-        items.push({
-            title: 'Audit Logs',
-            href: adminRoutes.auditLogs.index(),
-            icon: History,
-            iconColor: 'text-amber-400',
-        });
-    }
-
-    if (can('settings.manage')) {
-        items.push({
-            title: 'System Settings',
-            href: adminRoutes.settings.index(),
-            icon: Settings,
-            iconColor: 'text-cyan-300',
         });
     }
 

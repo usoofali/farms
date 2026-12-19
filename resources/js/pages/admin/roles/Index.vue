@@ -2,12 +2,11 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Pencil, Plus, Search, ShieldCheck, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import Heading from '@/components/Heading.vue';
 import ConfirmModal from '@/components/pfims/ConfirmModal.vue';
 import DataTable, {
     type DataTableColumn,
 } from '@/components/pfims/DataTable.vue';
-import PageContainer from '@/components/pfims/PageContainer.vue';
-import PageHeader from '@/components/pfims/PageHeader.vue';
 import StatusBadge from '@/components/pfims/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -94,20 +93,22 @@ function requestDelete(role: RoleRow): void {
 <template>
     <Head title="Roles & Permissions" />
 
-    <PageContainer>
-        <PageHeader
-            title="Roles & Permissions"
-            subtitle="Create custom roles and control module-level permissions dynamically."
+    <div class="space-y-6">
+        <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
-            <template #actions>
-                <Button v-if="can('roles.create')" as-child>
-                    <Link :href="adminRoutes.roles.create()">
-                        <Plus class="size-4" />
-                        Create Role
-                    </Link>
-                </Button>
-            </template>
-        </PageHeader>
+            <Heading
+                variant="small"
+                title="Roles & Permissions"
+                description="Create custom roles and control module-level permissions dynamically."
+            />
+            <Button v-if="can('roles.create')" as-child size="sm">
+                <Link :href="adminRoutes.roles.create()">
+                    <Plus class="size-4" />
+                    Create Role
+                </Link>
+            </Button>
+        </div>
 
         <DataTable
             :columns="columns"
@@ -200,5 +201,5 @@ function requestDelete(role: RoleRow): void {
             @confirm="confirmSubmit"
             @cancel="confirmClose"
         />
-    </PageContainer>
+    </div>
 </template>
