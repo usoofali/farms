@@ -135,7 +135,12 @@ watch(
         const allocs = penAllocations.value;
         form.flock_allocation_id =
             allocs.length === 1 ? String(allocs[0].id) : '';
-        form.feed_item_id = '';
+        const stillValid = farmFeedItems.value.some(
+            (item) => String(item.id) === String(form.feed_item_id),
+        );
+        if (!stillValid) {
+            form.feed_item_id = '';
+        }
     },
 );
 
@@ -221,8 +226,38 @@ const feedKgPreview = computed(() => {
     return qty;
 });
 
+watch(
+    () => props.initialUuid,
+    (newUuid) => {
+        if (newUuid) {
+            form.daily_log_uuid = newUuid;
+        }
+    },
+);
+
 function submit(): void {
-    form.post(dailyLogRoutes.store.url());
+    form.post(dailyLogRoutes.store.url(), {
+        preserveScroll: false,
+        onSuccess: () => {
+            form.reset(
+                'mortality_quantity',
+                'mortality_type',
+                'mortality_reason',
+                'feed_quantity',
+                'split_feed_across_pen',
+                'medication_name',
+                'medication_dosage',
+                'medication_cost',
+                'notes',
+            );
+            form.eggs = props.eggGrades.map((g) => ({
+                egg_grade_id: g.id,
+                crates: 0,
+                loose_eggs: 0,
+            }));
+            form.daily_log_uuid = props.initialUuid;
+        },
+    });
 }
 </script>
 
@@ -472,6 +507,7 @@ function submit(): void {
                                 kg left)
                             </option>
                         </select>
+                        <InputError :message="form.errors.feed_item_id" />
                     </div>
 
                     <div class="space-y-2">

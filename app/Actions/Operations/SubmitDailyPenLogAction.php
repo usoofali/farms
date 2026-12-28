@@ -128,6 +128,12 @@ class SubmitDailyPenLogAction
             $feedKgTotal = 0.0;
             $feedQty = ! empty($data['feed_quantity']) ? (float) $data['feed_quantity'] : 0.0;
 
+            if ($feedQty > 0 && empty($data['feed_item_id'])) {
+                throw ValidationException::withMessages([
+                    'feed_item_id' => 'Please select a feed type for the feed quantity you entered.',
+                ]);
+            }
+
             if ($feedQty > 0 && ! empty($data['feed_item_id'])) {
                 /** @var InventoryItem $feedItem */
                 $feedItem = InventoryItem::query()
